@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的第一個網頁</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 0 16px;
+      line-height: 1.6;
+    }
+    button {
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>你好，世界</h1>
+    <p>這是一份基本的 HTML5 文件範例，可直接存成 <code>index.html</code> 用瀏覽器打開。</p>
+    <button id="btn" type="button">點我測試</button>
+    <p id="msg" aria-live="polite"></p>
+  </main>
+
+  <script>
+    const btn = document.getElementById('btn');
+    const msg = document.getElementById('msg');
+    btn.addEventListener('click', () => {
+      msg.textContent = '按鈕已點擊！';
+    });
+  </script>
+</body>
+</html>
