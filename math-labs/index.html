@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数学实验室导航</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#081322;color:#e7f0ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+    main{max-width:980px;margin:auto;padding:clamp(28px,6vw,76px) 22px}header{padding:24px 0 36px;border-bottom:1px solid #263b53}
+    .tag{color:#6bd9f4;font-size:12px;letter-spacing:.18em;font-weight:700}h1{font-size:clamp(32px,6vw,56px);margin:12px 0}p{color:#a9bdd3;line-height:1.7;margin:0}
+    h2{font-size:21px;margin:32px 0 18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:18px}
+    .card{display:flex;flex-direction:column;gap:12px;background:#102238;border:1px solid #28415b;border-radius:18px;padding:23px;color:inherit;text-decoration:none;transition:background .2s,border-color .2s}
+    .card:hover,.card:focus-visible{background:#16314a;border-color:#6bd9f4;outline:2px solid #6bd9f4;outline-offset:2px}.symbol{font:32px Georgia,serif;color:#6bd9f4}.card h3{margin:0;font-size:22px}.link{margin-top:auto;padding-top:12px;color:#6bd9f4;font-weight:600}footer{margin-top:40px;font-size:13px;color:#91a7bf}
+  </style>
+</head>
+<body>
+  <main>
+    <header><div class="tag">MATHEMATICS LAB</div><h1>数学实验室导航</h1><p>从这里进入各个数学互动实验，动手观察数学规律。</p></header>
+    <h2>实验入口</h2>
+    <section class="grid" aria-label="实验入口">
+      <a class="card" href="https://alphalikegithub.github.io/math-interactive-lab/" target="_blank" rel="noopener noreferrer">
+        <div class="symbol" aria-hidden="true">∑</div><h3>数学互动实验室</h3><p>探索数列极限、函数极限与三角函数单位圆。</p><span class="link">进入实验室 ↗</span>
+      </a>
+      <a class="card" href="https://alphalikegithub.github.io/sequence-limit-lab/" target="_blank" rel="noopener noreferrer">
+        <div class="symbol" aria-hidden="true">ε–N</div><h3>数列极限实验</h3><p>通过动态示意图理解数列极限的几何意义与 ε–N 定义。</p><span class="link">进入数列实验 ↗</span>
+      </a>
+    </section>
+    <footer>链接将在新标签页打开。</footer>
+  </main>
+</body>
+</html>
