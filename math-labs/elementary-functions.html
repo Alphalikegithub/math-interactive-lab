@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>高等数学常用初等函数互动实验室</title>
+    <style>
+        /* ========== 基础设计与护眼配色变量 ========== */
+        :root {
+            --bg-page: #f0f4f8;
+            --bg-card: #ffffff;
+            --bg-sidebar: #f8fafc;
+            --bg-subtle: #eff6ff;
+            --border: #dbe4ee;
+            --border-strong: #cbd5e1;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-soft: #e0edff;
+            --accent-deriv: #d97706;
+            --accent-deriv-soft: #fef3c7;
+            --accent-tangent: #059669;
+            --accent-point: #dc2626;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            --font-math: "Cambria Math", "Times New Roman", Georgia, serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg-page);
+            color: var(--text-main);
+            line-height: 1.5;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ========== 页面总体布局 ========== */
+        .app-shell {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* 顶部栏 */
+        .topbar {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 14px 20px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #2563eb, #0ea5e9);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-math);
+            font-size: 20px;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-main);
+            letter-spacing: -0.01em;
+        }
+
+        .brand-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* 主工作区：左侧导航 + 右侧内容 */
+        .workspace {
+            display: grid;
+            grid-template-columns: 260px minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        /* 左侧函数分类导航 */
+        .sidebar {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            box-shadow: var(--shadow-sm);
+            position: sticky;
+            top: 16px;
+        }
+
+        .sidebar-group + .sidebar-group {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #eef2f6;
+        }
+
+        .group-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 8px;
+            padding-left: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .group-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--primary);
+        }
+
+        .fn-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .fn-btn {
+            width: 100%;
+            text-align: left;
+            padding: 9px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.16s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .fn-btn:hover {
+            background: var(--bg-subtle);
+            border-color: #dbeafe;
+        }
+
+        .fn-btn.active {
+            background: var(--primary-soft);
+            border-color: #93c5fd;
+            color: var(--primary-dark);
+            font-weight: 600;
+        }
+
+        .fn-expr {
+            font-family: var(--font-math);
+            font-size: 15px;
+        }
+
+        .fn-tag {
+            font-size: 11px;
+            color: var(--text-muted);
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .fn-btn.active .fn-tag {
+            background: #ffffff;
+            color: var(--primary);
+        }
+
+        /* 右侧主区域 */
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0;
+        }
+
+        /* 画布卡片 */
+        .canvas-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .canvas-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .current-fn-badge {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .current-fn-formula {
+            font-family: var(--font-math);
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary-dark);
+        }
+
+        .current-fn-name {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .legend-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+            align-items: center;
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-line {
+            width: 16px;
+            height: 3px;
+            border-radius: 2px;
+            display: inline-block;
+        }
+
+        .legend-line.dashed {
+            background: repeating-linear-gradient(
+                to right,
+                var(--accent-deriv) 0,
+                var(--accent-deriv) 4px,
+                transparent 4px,
+                transparent 7px
+            );
+        }
+
+        .legend-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--accent-point);
+            display: inline-block;
+        }
+
+        .canvas-wrap {
+            position: relative;
+            width: 100%;
+            height: 430px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            background: #fcfdff;
+            overflow: hidden;
+            cursor: grab;
+        }
+
+        .canvas-wrap:active {
+            cursor: grabbing;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        .canvas-hint {
+            position: absolute;
+            left: 12px;
+            bottom: 10px;
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            pointer-events: none;
+        }
+
+        /* 交互控制区 */
+        .controls-panel {
+            background: var(--bg-sidebar);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+            gap: 14px;
+            align-items: center;
+        }
+
+        .slider-box {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .slider-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .slider-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .readout-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .pill {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: #ffffff;
+            color: var(--text-main);
+            white-space: nowrap;
+        }
+
+        .pill strong {
+            color: var(--primary-dark);
+        }
+
+        .pill.slope strong {
+            color: var(--accent-tangent);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 7px;
+            border-radius: 999px;
+            background: #cbd5e1;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+        }
+
+        .control-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        /* 通用按钮 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: #ffffff;
+            color: var(--text-main);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background: #f1f5f9;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-toggle.active {
+            background: var(--accent-deriv-soft);
+            border-color: #f59e0b;
+            color: #b45309;
+        }
+
+        .btn-icon {
+            padding: 8px 11px;
+            min-width: 36px;
+            font-family: var(--font-mono);
+            font-size: 15px;
+        }
+
+        /* 底部核心性质与考场记忆卡片 */
+        .props-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .props-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eef2f6;
+        }
+
+        .props-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .props-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .prop-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+        }
+
+        .prop-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .prop-value {
+            font-size: 14px;
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        .prop-value.math {
+            font-family: var(--font-math);
+            font-size: 16px;
+            color: var(--primary-dark);
+        }
+
+        .tip-box {
+            margin-top: 12px;
+            background: linear-gradient(135deg, #eff6ff 0%, #f0fdfa 100%);
+            border: 1px solid #bfdbfe;
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .tip-badge {
+            flex-shrink: 0;
+            font-size: 12px;
+            font-weight: 700;
+            color: #1d4ed8;
+            background: #dbeafe;
+            padding: 2px 8px;
+            border-radius: 6px;
+            margin-top: 2px;
+        }
+
+        .tip-text {
+            font-size: 14px;
+            color: #1e3a8a;
+            line-height: 1.55;
+        }
+
+        /* 轻量提示气泡（替代 alert） */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #1e293b;
+            color: #ffffff;
+            padding: 9px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            box-shadow: var(--shadow-md);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.22s ease;
+            z-index: 100;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* ========== 响应式适配 ========== */
+        @media (max-width: 980px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: static;
+            }
+
+            .fn-list {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+                gap: 6px;
+            }
+
+            .controls-panel {
+                grid-template-columns: 1fr;
+            }
+
+            .control-buttons {
+                justify-content: flex-start;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .app-shell {
+                padding: 10px;
+                gap: 12px;
+            }
+
+            .canvas-wrap {
+                height: 330px;
+            }
+
+            .props-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .current-fn-formula {
+                font-size: 20px;
+            }
+
+            .btn {
+                padding: 7px 10px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- 顶部导航栏 -->
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-icon">f(x)</div>
+                <div>
+                    <h1 class="brand-title">高等数学常用初等函数互动实验室</h1>
+                    <p class="brand-sub">离线单文件版 · 12 个核心初等函数图像、切线斜率、导函数对照与考场速记</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <button id="export-png-btn" class="btn btn-primary" title="将当前函数图像导出为 PNG 图片">
+                    ⬇ 导出当前函数图片 (PNG)
+                </button>
+            </div>
+        </header>
+
+        <!-- 主体工作区 -->
+        <div class="workspace">
+            <!-- 左侧函数分类导航 -->
+            <aside class="sidebar" id="sidebar" aria-label="函数分类导航"></aside>
+
+            <!-- 右侧主视图 -->
+            <main class="main-panel">
+                <!-- 画布 + 交互控制卡片 -->
+                <section class="canvas-card">
+                    <div class="canvas-header">
+                        <div class="current-fn-badge">
+                            <span id="current-fn-formula" class="current-fn-formula">y = x²</span>
+                            <span id="current-fn-name" class="current-fn-name">二次幂函数（抛物线）</span>
+                        </div>
+                        <div class="legend-row">
+                            <span class="legend-item">
+                                <span class="legend-line" style="background: var(--primary);"></span>原函数 f(x)
+                            </span>
+                            <span class="legend-item">
+                                <span class="legend-line dashed"></span>导函数 f'(x)
+                            </span>
+                            <span class="legend-item">
+                                <span class="legend-line" style="background: var(--accent-tangent);"></span>切线
+                            </span>
+                            <span class="legend-item">
+                                <span class="legend-dot"></span>观测点 P
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="canvas-wrap" id="canvas-wrap">
+                        <canvas id="math-canvas"></canvas>
+                        <div class="canvas-hint">拖拽平移 · 滚轮/按钮缩放</div>
+                    </div>
+
+                    <!-- 交互控制区 -->
+                    <div class="controls-panel">
+                        <div class="slider-box">
+                            <div class="slider-header">
+                                <span class="slider-label">观测点 x₀</span>
+                                <div class="readout-pills">
+                                    <span class="pill">x₀ = <strong id="val-x0">1.00</strong></span>
+                                    <span class="pill">f(x₀) = <strong id="val-y0">1.00</strong></span>
+                                    <span class="pill slope">f'(x₀) = <strong id="val-k">2.00</strong></span>
+                                </div>
+                            </div>
+                            <input type="range" id="x0-slider" min="-4" max="4" step="0.01" value="1">
+                        </div>
+
+                        <div class="control-buttons">
+                            <button id="toggle-deriv-btn" class="btn btn-toggle" aria-pressed="false">
+                                显示导函数 f'(x) 曲线
+                            </button>
+                            <button id="zoom-in-btn" class="btn btn-icon" title="放大坐标系">+</button>
+                            <button id="zoom-out-btn" class="btn btn-icon" title="缩小坐标系">−</button>
+                            <button id="reset-view-btn" class="btn" title="重置视图">重置视图</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 底部核心性质与考场记忆卡片 -->
+                <section class="props-card">
+                    <div class="props-header">
+                        <h2 class="props-title">核心性质与考场记忆卡片</h2>
+                        <span id="props-category-tag" class="fn-tag">幂函数与根式</span>
+                    </div>
+
+                    <div class="props-grid">
+                        <div class="prop-item">
+                            <div class="prop-label">定义域 / 值域</div>
+                            <div id="prop-domain-range" class="prop-value math"></div>
+                        </div>
+                        <div class="prop-item">
+                            <div class="prop-label">奇偶性 / 周期性</div>
+                            <div id="prop-parity-period" class="prop-value"></div>
+                        </div>
+                        <div class="prop-item">
+                            <div class="prop-label">导数公式 f'(x)</div>
+                            <div id="prop-deriv" class="prop-value math"></div>
+                        </div>
+                        <div class="prop-item">
+                            <div class="prop-label">常见原函数（不定积分 ∫ f(x) dx）</div>
+                            <div id="prop-integral" class="prop-value math"></div>
+                        </div>
+                    </div>
+
+                    <div class="tip-box">
+                        <span class="tip-badge">考场记忆</span>
+                        <p id="prop-tip" class="tip-text"></p>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">已导出 PNG 图片</div>
+
+    <script>
+        /**
+         * =====================================================
+         * 1. 高等数学 4 大类共 12 个常用初等函数数据库
+         * =====================================================
+         */
+        const GROUPS = [
+            { id: 'power', name: '幂函数与根式', color: '#2563eb' },
+            { id: 'trig', name: '三角函数', color: '#0891b2' },
+            { id: 'exp', name: '指数与对数', color: '#7c3aed' },
+            { id: 'invtrig', name: '反三角函数', color: '#db2777' }
+        ];
+
+        const FUNCTIONS = [
+            // 1. 幂函数与根式
+            {
+                id: 'x2',
+                group: 'power',
+                formula: 'y = x²',
+                name: '二次幂函数（抛物线）',
+                tag: '偶函数',
+                f: (x) => x * x,
+                df: (x) => 2 * x,
+                domainText: '(-∞, +∞)　|　值域：[0, +∞)',
+                parityPeriodText: '偶函数（关于 y 轴对称）　|　非周期',
+                derivText: "f'(x) = 2x",
+                integralText: 'x³/3 + C',
+                tip: '顶点在原点 (0, 0)，x > 0 时单调递增、切线斜率为正；x < 0 时单调递减、切线斜率为负。',
+                defaultView: { cx: 0, cy: 2, scaleX: 60, scaleY: 45 },
+                slider: { min: -4, max: 4, step: 0.02, initial: 1 },
+                trigTicks: false
+            },
+            {
+                id: 'x3',
+                group: 'power',
+                formula: 'y = x³',
+                name: '三次幂函数',
+                tag: '奇函数',
+                f: (x) => x * x * x,
+                df: (x) => 3 * x * x,
+                domainText: '(-∞, +∞)　|　值域：(-∞, +∞)',
+                parityPeriodText: '奇函数（关于原点对称）　|　非周期',
+                derivText: "f'(x) = 3x²",
+                integralText: 'x⁴/4 + C',
+                tip: '经典考场反例：在 x = 0 处 f\'(0) = 0（是驻点），但两侧导数都大于 0，所以原点不是极值点，而是拐点。',
+                defaultView: { cx: 0, cy: 0, scaleX: 70, scaleY: 36 },
+                slider: { min: -2.5, max: 2.5, step: 0.02, initial: 1 },
+                trigTicks: false
+            },
+            {
+                id: 'sqrt',
+                group: 'power',
+                formula: 'y = √x',
+                name: '算术平方根函数',
+                tag: 'x ≥ 0',
+                f: (x) => (x >= 0 ? Math.sqrt(x) : NaN),
+                df: (x) => (x > 0 ? 1 / (2 * Math.sqrt(x)) : NaN),
+                domainText: '[0, +∞)　|　值域：[0, +∞)',
+                parityPeriodText: '非奇非偶　|　非周期',
+                derivText: "f'(x) = 1 / (2√x)  (x > 0)",
+                integralText: '(2/3) x^(3/2) + C',
+                tip: '求导时把它写成 x^(1/2) 就不用死背！越靠近 0 曲线越陡峭，在 x = 0 处右导数为 +∞（不可导）。',
+                defaultView: { cx: 3, cy: 1.5, scaleX: 60, scaleY: 75 },
+                slider: { min: 0.05, max: 8, step: 0.05, initial: 1 },
+                trigTicks: false
+            },
+            {
+                id: 'inv',
+                group: 'power',
+                formula: 'y = 1/x',
+                name: '反比例函数（双曲线）',
+                tag: '奇函数',
+                f: (x) => (Math.abs(x) < 1e-4 ? NaN : 1 / x),
+                df: (x) => (Math.abs(x) < 1e-4 ? NaN : -1 / (x * x)),
+                domainText: '(-∞, 0) ∪ (0, +∞)　|　值域：(-∞, 0) ∪ (0, +∞)',
+                parityPeriodText: '奇函数　|　非周期',
+                derivText: "f'(x) = -1/x²  (x ≠ 0)",
+                integralText: 'ln|x| + C',
+                tip: '求导写成 x⁻¹ 就能秒推。注意它只在 (-∞, 0) 和 (0, +∞) 各自单调递减，不能说在定义域内整体单调递减！',
+                defaultView: { cx: 0, cy: 0, scaleX: 65, scaleY: 65 },
+                slider: { min: -4, max: 4, step: 0.02, initial: 1 },
+                asymptotesX: [0],
+                trigTicks: false
+            },
+
+            // 2. 三角函数
+            {
+                id: 'sin',
+                group: 'trig',
+                formula: 'y = sin(x)',
+                name: '正弦函数',
+                tag: 'T = 2π',
+                f: (x) => Math.sin(x),
+                df: (x) => Math.cos(x),
+                domainText: '(-∞, +∞)　|　值域：[-1, 1]',
+                parityPeriodText: '奇函数　|　最小正周期 T = 2π',
+                derivText: "f'(x) = cos(x)",
+                integralText: '-cos(x) + C',
+                tip: '从原点 0 出发“爬山”，走到 x = π/2 恰好爬到山顶 1，走到 π 回到 0。它的导函数曲线刚好就是 cos(x)！',
+                defaultView: { cx: 0, cy: 0, scaleX: 68, scaleY: 110 },
+                slider: { min: -Math.PI * 2, max: Math.PI * 2, step: 0.01, initial: Math.PI / 2 },
+                trigTicks: true
+            },
+            {
+                id: 'cos',
+                group: 'trig',
+                formula: 'y = cos(x)',
+                name: '余弦函数',
+                tag: 'T = 2π',
+                f: (x) => Math.cos(x),
+                df: (x) => -Math.sin(x),
+                domainText: '(-∞, +∞)　|　值域：[-1, 1]',
+                parityPeriodText: '偶函数　|　最小正周期 T = 2π',
+                derivText: "f'(x) = -sin(x)",
+                integralText: 'sin(x) + C',
+                tip: '从山顶 1 出发“下山”，走到 x = π/2 恰好掉到地面 0。求导带“余”字加负号：-sin(x)。',
+                defaultView: { cx: 0, cy: 0, scaleX: 68, scaleY: 110 },
+                slider: { min: -Math.PI * 2, max: Math.PI * 2, step: 0.01, initial: 0 },
+                trigTicks: true
+            },
+            {
+                id: 'tan',
+                group: 'trig',
+                formula: 'y = tan(x)',
+                name: '正切函数',
+                tag: 'T = π',
+                f: (x) => {
+                    const c = Math.cos(x);
+                    return Math.abs(c) < 0.02 ? NaN : Math.tan(x);
+                },
+                df: (x) => {
+                    const c = Math.cos(x);
+                    return Math.abs(c) < 0.02 ? NaN : 1 / (c * c);
+                },
+                domainText: 'x ≠ π/2 + kπ (k∈ℤ)　|　值域：(-∞, +∞)',
+                parityPeriodText: '奇函数　|　最小正周期 T = π',
+                derivText: "f'(x) = sec²(x) = 1/cos²(x)",
+                integralText: '-ln|cos(x)| + C',
+                tip: '在 x = π/2 + kπ 处有铅直渐近线（无穷间断点）。每一个连续分支上都严格单调递增，因为导数 1/cos²x 恒大于 0。',
+                defaultView: { cx: 0, cy: 0, scaleX: 72, scaleY: 42 },
+                slider: { min: -Math.PI * 1.4, max: Math.PI * 1.4, step: 0.01, initial: Math.PI / 4 },
+                asymptotesX: [-1.5 * Math.PI, -0.5 * Math.PI, 0.5 * Math.PI, 1.5 * Math.PI],
+                trigTicks: true
+            },
+
+            // 3. 指数与对数
+            {
+                id: 'exp',
+                group: 'exp',
+                formula: 'y = eˣ',
+                name: '自然指数函数',
+                tag: '恒正',
+                f: (x) => Math.exp(x),
+                df: (x) => Math.exp(x),
+                domainText: '(-∞, +∞)　|　值域：(0, +∞)',
+                parityPeriodText: '非奇非偶　|　非周期',
+                derivText: "f'(x) = eˣ（导数是它自己！）",
+                integralText: 'eˣ + C',
+                tip: '高数里的“不死鸟”：求导、积分都是它本身！曲线恒在 x 轴上方，x → -∞ 时趋近 0，过定点 (0, 1)。',
+                defaultView: { cx: 0.2, cy: 2.2, scaleX: 70, scaleY: 50 },
+                slider: { min: -3.5, max: 2.5, step: 0.02, initial: 0 },
+                trigTicks: false
+            },
+            {
+                id: 'ln',
+                group: 'exp',
+                formula: 'y = ln(x)',
+                name: '自然对数函数',
+                tag: 'x > 0',
+                f: (x) => (x > 0 ? Math.log(x) : NaN),
+                df: (x) => (x > 0 ? 1 / x : NaN),
+                domainText: '(0, +∞)　|　值域：(-∞, +∞)',
+                parityPeriodText: '非奇非偶　|　非周期',
+                derivText: "f'(x) = 1/x  (x > 0)",
+                integralText: 'x ln(x) - x + C',
+                tip: '与 eˣ 关于直线 y = x 对称。过定点 (1, 0)，x → 0⁺ 时趋近 -∞；增长极其缓慢，导数 1/x 越往右越小。',
+                defaultView: { cx: 2.5, cy: 0.2, scaleX: 68, scaleY: 75 },
+                slider: { min: 0.05, max: 7, step: 0.02, initial: 1 },
+                asymptotesX: [0],
+                trigTicks: false
+            },
+
+            // 4. 反三角函数
+            {
+                id: 'arcsin',
+                group: 'invtrig',
+                formula: 'y = arcsin(x)',
+                name: '反正弦函数',
+                tag: '[-1, 1]',
+                f: (x) => (x >= -1 && x <= 1 ? Math.asin(x) : NaN),
+                df: (x) => (x > -1 && x < 1 ? 1 / Math.sqrt(1 - x * x) : NaN),
+                domainText: '[-1, 1]　|　值域：[-π/2, π/2]',
+                parityPeriodText: '奇函数　|　非周期',
+                derivText: "f'(x) = 1 / √(1 - x²)",
+                integralText: 'x arcsin(x) + √(1 - x²) + C',
+                tip: '只定义在 [-1, 1] 上，严格单调递增，过 (-1, -π/2)、(0, 0)、(1, π/2)。与 arccos x 的导数互为相反数。',
+                defaultView: { cx: 0, cy: 0, scaleX: 160, scaleY: 95 },
+                slider: { min: -1, max: 1, step: 0.01, initial: 0 },
+                trigTicks: false
+            },
+            {
+                id: 'arccos',
+                group: 'invtrig',
+                formula: 'y = arccos(x)',
+                name: '反余弦函数',
+                tag: '[-1, 1]',
+                f: (x) => (x >= -1 && x <= 1 ? Math.acos(x) : NaN),
+                df: (x) => (x > -1 && x < 1 ? -1 / Math.sqrt(1 - x * x) : NaN),
+                domainText: '[-1, 1]　|　值域：[0, π]',
+                parityPeriodText: '非奇非偶　|　非周期',
+                derivText: "f'(x) = -1 / √(1 - x²)",
+                integralText: 'x arccos(x) - √(1 - x²) + C',
+                tip: '记住恒等式 arcsin(x) + arccos(x) = π/2！求导直接给 arcsin\'(x) 加负号，曲线在 [-1, 1] 上严格单调递减。',
+                defaultView: { cx: 0, cy: Math.PI / 2, scaleX: 160, scaleY: 85 },
+                slider: { min: -1, max: 1, step: 0.01, initial: 0 },
+                trigTicks: false
+            },
+            {
+                id: 'arctan',
+                group: 'invtrig',
+                formula: 'y = arctan(x)',
+                name: '反正切函数',
+                tag: '有界',
+                f: (x) => Math.atan(x),
+                df: (x) => 1 / (1 + x * x),
+                domainText: '(-∞, +∞)　|　值域：(-π/2, π/2)',
+                parityPeriodText: '奇函数　|　非周期',
+                derivText: "f'(x) = 1 / (1 + x²)",
+                integralText: 'x arctan(x) - (1/2) ln(1 + x²) + C',
+                tip: '求极限最爱考的“左右不同步”函数：x → +∞ 趋近 +π/2，x → -∞ 趋近 -π/2，有两条水平渐近线 y = ±π/2。',
+                defaultView: { cx: 0, cy: 0, scaleX: 68, scaleY: 95 },
+                slider: { min: -6, max: 6, step: 0.02, initial: 0 },
+                asymptotesY: [Math.PI / 2, -Math.PI / 2],
+                trigTicks: false
+            }
+        ];
+
+        /**
+         * =====================================================
+         * 2. 应用状态管理
+         * =====================================================
+         */
+        const state = {
+            currentFn: FUNCTIONS[0],
+            view: { cx: 0, cy: 2, scaleX: 60, scaleY: 45 },
+            x0: 1,
+            showDeriv: false,
+            isDragging: false,
+            lastPointer: { x: 0, y: 0 }
+        };
+
+        // DOM 引用
+        const sidebarEl = document.getElementById('sidebar');
+        const canvas = document.getElementById('math-canvas');
+        const canvasWrap = document.getElementById('canvas-wrap');
+        const ctx = canvas.getContext('2d');
+
+        const formulaEl = document.getElementById('current-fn-formula');
+        const nameEl = document.getElementById('current-fn-name');
+        const x0Slider = document.getElementById('x0-slider');
+        const valX0El = document.getElementById('val-x0');
+        const valY0El = document.getElementById('val-y0');
+        const valKEl = document.getElementById('val-k');
+
+        const toggleDerivBtn = document.getElementById('toggle-deriv-btn');
+        const zoomInBtn = document.getElementById('zoom-in-btn');
+        const zoomOutBtn = document.getElementById('zoom-out-btn');
+        const resetViewBtn = document.getElementById('reset-view-btn');
+        const exportPngBtn = document.getElementById('export-png-btn');
+
+        const propCategoryTag = document.getElementById('props-category-tag');
+        const propDomainRange = document.getElementById('prop-domain-range');
+        const propParityPeriod = document.getElementById('prop-parity-period');
+        const propDeriv = document.getElementById('prop-deriv');
+        const propIntegral = document.getElementById('prop-integral');
+        const propTip = document.getElementById('prop-tip');
+        const toastEl = document.getElementById('toast');
+
+        let canvasWidth = 800;
+        let canvasHeight = 430;
+        let toastTimer = null;
+
+        /**
+         * 显示轻量提示消息
+         */
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastEl.classList.remove('show');
+            }, 2200);
+        }
+
+        /**
+         * =====================================================
+         * 3. 左侧导航渲染与函数切换
+         * =====================================================
+         */
+        function buildSidebar() {
+            sidebarEl.innerHTML = '';
+            GROUPS.forEach((group) => {
+                const section = document.createElement('div');
+                section.className = 'sidebar-group';
+
+                const title = document.createElement('div');
+                title.className = 'group-title';
+                title.innerHTML = `<span class="group-dot" style="background:${group.color}"></span>${group.name}`;
+                section.appendChild(title);
+
+                const list = document.createElement('div');
+                list.className = 'fn-list';
+
+                FUNCTIONS.filter((item) => item.group === group.id).forEach((fn) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'fn-btn';
+                    btn.dataset.id = fn.id;
+                    btn.innerHTML = `
+                        <span class="fn-expr">${fn.formula}</span>
+                        <span class="fn-tag">${fn.tag}</span>
+                    `;
+                    btn.addEventListener('click', () => selectFunction(fn.id));
+                    list.appendChild(btn);
+                });
+
+                section.appendChild(list);
+                sidebarEl.appendChild(section);
+            });
+        }
+
+        function selectFunction(id) {
+            const target = FUNCTIONS.find((item) => item.id === id);
+            if (!target) return;
+
+            state.currentFn = target;
+            state.view = { ...target.defaultView };
+            state.x0 = target.slider.initial;
+
+            // 更新滑块范围
+            x0Slider.min = target.slider.min;
+            x0Slider.max = target.slider.max;
+            x0Slider.step = target.slider.step;
+            x0Slider.value = target.slider.initial;
+
+            // 更新左侧高亮状态
+            document.querySelectorAll('.fn-btn').forEach((btn) => {
+                btn.classList.toggle('active', btn.dataset.id === id);
+            });
+
+            // 更新标题与底部性质卡片
+            formulaEl.textContent = target.formula;
+            nameEl.textContent = target.name;
+            const grp = GROUPS.find((g) => g.id === target.group);
+            propCategoryTag.textContent = grp ? grp.name : '';
+            propDomainRange.textContent = target.domainText;
+            propParityPeriod.textContent = target.parityPeriodText;
+            propDeriv.textContent = target.derivText;
+            propIntegral.textContent = target.integralText;
+            propTip.textContent = target.tip;
+
+            render();
+        }
+
+        /**
+         * =====================================================
+         * 4. 高清 Canvas 坐标系与曲线绘制
+         * =====================================================
+         */
+        function resizeCanvas() {
+            const rect = canvasWrap.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvasWidth = Math.max(280, Math.floor(rect.width));
+            canvasHeight = Math.max(260, Math.floor(rect.height));
+            canvas.width = Math.floor(canvasWidth * dpr);
+            canvas.height = Math.floor(canvasHeight * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            render();
+        }
+
+        // 数学坐标 <-> 画布像素坐标
+        function mathToPxX(x) {
+            return canvasWidth / 2 + (x - state.view.cx) * state.view.scaleX;
+        }
+        function mathToPxY(y) {
+            return canvasHeight / 2 - (y - state.view.cy) * state.view.scaleY;
+        }
+        function pxToMathX(px) {
+            return (px - canvasWidth / 2) / state.view.scaleX + state.view.cx;
+        }
+        function pxToMathY(py) {
+            return (canvasHeight / 2 - py) / state.view.scaleY + state.view.cy;
+        }
+
+        /**
+         * 根据当前像素比例自动挑选清爽的刻度步长
+         */
+        function chooseStep(scale, minPixels = 58) {
+            const rough = minPixels / scale;
+            const candidates = [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 20];
+            for (const c of candidates) {
+                if (c >= rough) return c;
+            }
+            return 50;
+        }
+
+        /**
+         * 格式化 π/2 的整数倍为易读弧度标签
+         */
+        function formatPiLabel(k) {
+            if (k === 0) return '0';
+            if (k === 1) return 'π/2';
+            if (k === -1) return '-π/2';
+            if (k % 2 === 0) {
+                const m = k / 2;
+                if (m === 1) return 'π';
+                if (m === -1) return '-π';
+                return `${m}π`;
+            }
+            return `${k}π/2`;
+        }
+
+        function drawGridAndAxes() {
+            const fn = state.currentFn;
+            const xMin = pxToMathX(0);
+            const xMax = pxToMathX(canvasWidth);
+            const yMin = pxToMathY(canvasHeight);
+            const yMax = pxToMathY(0);
+
+            // 背景填充（导出 PNG 时保持干净白底）
+            ctx.fillStyle = '#fcfdff';
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+            ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.lineWidth = 1;
+
+            // --- 垂直网格与 x 轴刻度 ---
+            if (fn.trigTicks) {
+                const step = Math.PI / 2;
+                const kStart = Math.floor(xMin / step) - 1;
+                const kEnd = Math.ceil(xMax / step) + 1;
+                for (let k = kStart; k <= kEnd; k++) {
+                    const x = k * step;
+                    const px = mathToPxX(x);
+                    if (px < -10 || px > canvasWidth + 10) continue;
+
+                    ctx.strokeStyle = '#e6edf5';
+                    ctx.beginPath();
+                    ctx.moveTo(px, 0);
+                    ctx.lineTo(px, canvasHeight);
+                    ctx.stroke();
+                }
+            } else {
+                const stepX = chooseStep(state.view.scaleX, 62);
+                const iStart = Math.floor(xMin / stepX);
+                const iEnd = Math.ceil(xMax / stepX);
+                for (let i = iStart; i <= iEnd; i++) {
+                    const x = +(i * stepX).toFixed(4);
+                    const px = mathToPxX(x);
+                    ctx.strokeStyle = '#e6edf5';
+                    ctx.beginPath();
+                    ctx.moveTo(px, 0);
+                    ctx.lineTo(px, canvasHeight);
+                    ctx.stroke();
+                }
+            }
+
+            // --- 水平网格 ---
+            const stepY = chooseStep(state.view.scaleY, 52);
+            const jStart = Math.floor(yMin / stepY);
+            const jEnd = Math.ceil(yMax / stepY);
+            for (let j = jStart; j <= jEnd; j++) {
+                const y = +(j * stepY).toFixed(4);
+                const py = mathToPxY(y);
+                ctx.strokeStyle = '#e6edf5';
+                ctx.beginPath();
+                ctx.moveTo(0, py);
+                ctx.lineTo(canvasWidth, py);
+                ctx.stroke();
+            }
+
+            // --- 渐近线（如有） ---
+            ctx.save();
+            ctx.setLineDash([6, 5]);
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.85)';
+            ctx.lineWidth = 1.4;
+            if (Array.isArray(fn.asymptotesX)) {
+                fn.asymptotesX.forEach((ax) => {
+                    const px = mathToPxX(ax);
+                    if (px >= 0 && px <= canvasWidth) {
+                        ctx.beginPath();
+                        ctx.moveTo(px, 0);
+                        ctx.lineTo(px, canvasHeight);
+                        ctx.stroke();
+                    }
+                });
+            }
+            if (Array.isArray(fn.asymptotesY)) {
+                fn.asymptotesY.forEach((ay) => {
+                    const py = mathToPxY(ay);
+                    if (py >= 0 && py <= canvasHeight) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, py);
+                        ctx.lineTo(canvasWidth, py);
+                        ctx.stroke();
+                    }
+                });
+            }
+            ctx.restore();
+
+            // --- 主坐标轴 x=0, y=0 ---
+            const ox = mathToPxX(0);
+            const oy = mathToPxY(0);
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.6;
+
+            // x 轴
+            const axisYClamped = Math.min(Math.max(oy, 18), canvasHeight - 22);
+            if (oy >= 0 && oy <= canvasHeight) {
+                ctx.beginPath();
+                ctx.moveTo(0, oy);
+                ctx.lineTo(canvasWidth, oy);
+                ctx.stroke();
+                // x 轴箭头
+                ctx.fillStyle = '#334155';
+                ctx.beginPath();
+                ctx.moveTo(canvasWidth - 2, oy);
+                ctx.lineTo(canvasWidth - 10, oy - 4.5);
+                ctx.lineTo(canvasWidth - 10, oy + 4.5);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // y 轴
+            const axisXClamped = Math.min(Math.max(ox, 34), canvasWidth - 18);
+            if (ox >= 0 && ox <= canvasWidth) {
+                ctx.beginPath();
+                ctx.moveTo(ox, canvasHeight);
+                ctx.lineTo(ox, 0);
+                ctx.stroke();
+                // y 轴箭头
+                ctx.fillStyle = '#334155';
+                ctx.beginPath();
+                ctx.moveTo(ox, 2);
+                ctx.lineTo(ox - 4.5, 10);
+                ctx.lineTo(ox + 4.5, 10);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // --- 刻度数字标签 ---
+            ctx.fillStyle = '#475569';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            if (fn.trigTicks) {
+                const step = Math.PI / 2;
+                const kStart = Math.floor(xMin / step) - 1;
+                const kEnd = Math.ceil(xMax / step) + 1;
+                for (let k = kStart; k <= kEnd; k++) {
+                    if (k === 0) continue;
+                    const px = mathToPxX(k * step);
+                    if (px < 18 || px > canvasWidth - 24) continue;
+                    ctx.fillText(formatPiLabel(k), px, axisYClamped + 6);
+                }
+            } else {
+                const stepX = chooseStep(state.view.scaleX, 62);
+                const iStart = Math.floor(xMin / stepX);
+                const iEnd = Math.ceil(xMax / stepX);
+                for (let i = iStart; i <= iEnd; i++) {
+                    if (i === 0) continue;
+                    const x = +(i * stepX).toFixed(4);
+                    const px = mathToPxX(x);
+                    if (px < 18 || px > canvasWidth - 24) continue;
+                    ctx.fillText(Number.isInteger(x) ? x : x.toFixed(1), px, axisYClamped + 6);
+                }
+            }
+
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            for (let j = jStart; j <= jEnd; j++) {
+                if (j === 0) continue;
+                const y = +(j * stepY).toFixed(4);
+                const py = mathToPxY(y);
+                if (py < 14 || py > canvasHeight - 18) continue;
+                ctx.fillText(Number.isInteger(y) ? y : y.toFixed(1), axisXClamped - 7, py);
+            }
+
+            // 原点 O 与轴名 x, y
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 13px Georgia, serif';
+            if (ox >= 14 && ox <= canvasWidth - 10 && oy >= 10 && oy <= canvasHeight - 18) {
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'top';
+                ctx.fillText('O', ox - 6, oy + 5);
+            }
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('x', canvasWidth - 8, axisYClamped - 6);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText('y', axisXClamped + 8, 6);
+        }
+
+        /**
+         * 通用函数曲线采样绘制（自动断开无穷间断点）
+         */
+        function drawCurve(mathFn, color, lineWidth = 2.6, dashed = false) {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            if (dashed) {
+                ctx.setLineDash([7, 5]);
+            }
+
+            const samples = Math.max(450, Math.floor(canvasWidth * 1.4));
+            let drawing = false;
+            let prevY = null;
+
+            ctx.beginPath();
+            for (let i = 0; i <= samples; i++) {
+                const px = (i / samples) * canvasWidth;
+                const x = pxToMathX(px);
+                let y = NaN;
+                try {
+                    y = mathFn(x);
+                } catch (e) {
+                    y = NaN;
+                }
+
+                if (!Number.isFinite(y) || Math.abs(y) > 1e5) {
+                    drawing = false;
+                    prevY = null;
+                    continue;
+                }
+
+                const py = mathToPxY(y);
+                // 防止渐近线两侧连成竖直线
+                if (prevY !== null && Math.abs(py - prevY) > canvasHeight * 0.9) {
+                    drawing = false;
+                }
+
+                if (!drawing) {
+                    ctx.moveTo(px, py);
+                    drawing = true;
+                } else {
+                    ctx.lineTo(px, py);
+                }
+                prevY = py;
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        /**
+         * 绘制观测点 P(x₀, f(x₀))、虚线投影与切线
+         */
+        function drawObservationPoint() {
+            const fn = state.currentFn;
+            const x0 = state.x0;
+            const y0 = fn.f(x0);
+            const k = fn.df(x0);
+
+            valX0El.textContent = x0.toFixed(2);
+            valY0El.textContent = Number.isFinite(y0) ? y0.toFixed(2) : '无定义';
+            valKEl.textContent = Number.isFinite(k) ? k.toFixed(2) : '不存在';
+
+            if (!Number.isFinite(y0)) return;
+
+            const px = mathToPxX(x0);
+            const py = mathToPxY(y0);
+            const ox = mathToPxX(0);
+            const oy = mathToPxY(0);
+
+            // 1. 坐标虚线投影
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = 'rgba(220, 38, 38, 0.55)';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(px, oy);
+            ctx.lineTo(px, py);
+            ctx.lineTo(ox, py);
+            ctx.stroke();
+            ctx.restore();
+
+            // 2. 切线（Tangent Line）
+            if (Number.isFinite(k)) {
+                const xLeft = pxToMathX(0);
+                const xRight = pxToMathX(canvasWidth);
+                const yLeft = y0 + k * (xLeft - x0);
+                const yRight = y0 + k * (xRight - x0);
+
+                ctx.save();
+                ctx.strokeStyle = '#059669';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(mathToPxX(xLeft), mathToPxY(yLeft));
+                ctx.lineTo(mathToPxX(xRight), mathToPxY(yRight));
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 3. 高亮点 P(x₀, f(x₀))
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#dc2626';
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            // 标签气泡
+            const label = `P(${x0.toFixed(2)}, ${y0.toFixed(2)})`;
+            ctx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+            const tw = ctx.measureText(label).width + 12;
+            const bx = Math.min(Math.max(8, px + 10), canvasWidth - tw - 8);
+            const by = Math.max(10, Math.min(py - 28, canvasHeight - 30));
+
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.88)';
+            ctx.beginPath();
+            if (ctx.roundRect) {
+                ctx.roundRect(bx, by, tw, 22, 6);
+            } else {
+                ctx.rect(bx, by, tw, 22);
+            }
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, bx + 6, by + 11);
+            ctx.restore();
+        }
+
+        function render() {
+            drawGridAndAxes();
+            if (state.showDeriv) {
+                drawCurve(state.currentFn.df, '#d97706', 2.2, true);
+            }
+            drawCurve(state.currentFn.f, '#2563eb', 2.8, false);
+            drawObservationPoint();
+        }
+
+        /**
+         * =====================================================
+         * 5. 事件绑定：滑块、按钮、拖拽平移、滚轮缩放、PNG导出
+         * =====================================================
+         */
+        x0Slider.addEventListener('input', (e) => {
+            state.x0 = parseFloat(e.target.value);
+            render();
+        });
+
+        toggleDerivBtn.addEventListener('click', () => {
+            state.showDeriv = !state.showDeriv;
+            toggleDerivBtn.classList.toggle('active', state.showDeriv);
+            toggleDerivBtn.setAttribute('aria-pressed', String(state.showDeriv));
+            render();
+        });
+
+        function zoomBy(factor) {
+            state.view.scaleX = Math.min(Math.max(state.view.scaleX * factor, 18), 480);
+            state.view.scaleY = Math.min(Math.max(state.view.scaleY * factor, 14), 480);
+            render();
+        }
+
+        zoomInBtn.addEventListener('click', () => zoomBy(1.25));
+        zoomOutBtn.addEventListener('click', () => zoomBy(0.8));
+        resetViewBtn.addEventListener('click', () => {
+            state.view = { ...state.currentFn.defaultView };
+            state.x0 = state.currentFn.slider.initial;
+            x0Slider.value = state.x0;
+            render();
+        });
+
+        // 鼠标/触摸拖拽平移
+        canvas.addEventListener('pointerdown', (e) => {
+            state.isDragging = true;
+            state.lastPointer = { x: e.clientX, y: e.clientY };
+            canvas.setPointerCapture(e.pointerId);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!state.isDragging) return;
+            const dx = e.clientX - state.lastPointer.x;
+            const dy = e.clientY - state.lastPointer.y;
+            state.lastPointer = { x: e.clientX, y: e.clientY };
+            state.view.cx -= dx / state.view.scaleX;
+            state.view.cy += dy / state.view.scaleY;
+            render();
+        });
+
+        const endDrag = (e) => {
+            if (!state.isDragging) return;
+            state.isDragging = false;
+            try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        };
+        canvas.addEventListener('pointerup', endDrag);
+        canvas.addEventListener('pointercancel', endDrag);
+
+        // 滚轮缩放
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.12 : 0.89;
+            zoomBy(factor);
+        }, { passive: false });
+
+        // 导出 PNG 图片
+        exportPngBtn.addEventListener('click', () => {
+            try {
+                const dataUrl = canvas.toDataURL('image/png');
+                const a = document.createElement('a');
+                a.href = dataUrl;
+                a.download = `高等数学_${state.currentFn.id}_图像.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast(`已导出 ${state.currentFn.formula} 高清 PNG 图片`);
+            } catch (err) {
+                showToast('导出失败，请稍后重试');
+            }
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // 初始化启动
+        buildSidebar();
+        selectFunction('x2');
+        resizeCanvas();
+    </script>
+</body>
+</html>
