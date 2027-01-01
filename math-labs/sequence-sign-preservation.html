@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数列保号性：一看就懂的交互演示</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Inter 字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    /* 自定义滑块样式 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #10b981;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);
+      border: 2px solid #ffffff;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"].slider-rose::-webkit-slider-thumb {
+      background: #f43f5e;
+      box-shadow: 0 2px 6px rgba(244, 63, 94, 0.35);
+    }
+    input[type="range"].slider-indigo::-webkit-slider-thumb {
+      background: #6366f1;
+      box-shadow: 0 2px 6px rgba(99, 102, 241, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 主容器 -->
+  <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex-1 flex flex-col gap-6">
+
+    <!-- 1. 顶部标题与简短引导 -->
+    <header class="text-center space-y-2">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold tracking-wide">
+        <span>高等数学 · 数列极限可视化</span>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">
+        数列保号性：一看就懂的交互演示
+      </h1>
+      <p class="text-sm sm:text-base text-slate-500 max-w-2xl mx-auto">
+        拖动滑块，亲眼看看数列项 <span class="font-semibold text-slate-700 italic">x<sub>n</sub></span> 和极限 <span class="font-semibold text-slate-700 italic">A</span> 之间的位置关系
+      </p>
+    </header>
+
+    <!-- 2. 三个可切换的交互演示场景（Tab 切换） -->
+    <nav class="flex flex-col sm:flex-row gap-2 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80" role="tablist">
+      <button id="tab-1" data-scene="1" class="tab-btn flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-emerald-600 text-white shadow-sm">
+        场景一：正向保号 (A &gt; 0 ⇒ x<sub>n</sub> &gt; 0)
+      </button>
+      <button id="tab-2" data-scene="2" class="tab-btn flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-slate-100">
+        场景二：为什么必须 A ≠ 0？(反例)
+      </button>
+      <button id="tab-3" data-scene="3" class="tab-btn flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-slate-100">
+        场景三：反向保号与等号的坑 (x<sub>n</sub> &gt; 0 ⇒ A ≥ 0)
+      </button>
+    </nav>
+
+    <!-- 3. 核心可视化卡片 -->
+    <main class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-4 sm:p-6 flex flex-col gap-5">
+
+      <!-- 场景顶部信息与公式 -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <h2 id="scene-title" class="text-base sm:text-lg font-bold text-slate-900">
+            结论(1) 正向保号：只要极限 A &gt; 0，后面就全是正数
+          </h2>
+          <p id="scene-formula" class="text-xs sm:text-sm text-slate-500 mt-0.5 font-mono">
+            当前数列：x<sub>n</sub> = A + 2.5 · (-1)<sup>n</sup> / n
+          </p>
+        </div>
+        <!-- 图例 -->
+        <div id="legend" class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>达标正数项</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>早期未达标项</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-rose-500"></span>y = 0 警戒线</span>
+        </div>
+      </div>
+
+      <!-- Canvas 坐标系容器 -->
+      <div class="relative w-full h-[300px] sm:h-[380px] rounded-2xl overflow-hidden bg-slate-50/70 border border-slate-200/70">
+        <canvas id="mathCanvas" class="w-full h-full block"></canvas>
+      </div>
+
+      <!-- 交互控制面板 -->
+      <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/60">
+
+        <!-- 场景一控制区 -->
+        <div id="controls-1" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-sm">
+              <label for="slider-A" class="font-semibold text-slate-700">极限值 <span class="italic">A</span>（必须大于 0）</label>
+              <span id="val-A" class="font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">1.00</span>
+            </div>
+            <input type="range" id="slider-A" min="0.2" max="2.0" step="0.05" value="1.0" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-400">
+              <span>0.2</span><span>1.1</span><span>2.0</span>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-sm">
+              <label for="slider-eps" class="font-semibold text-slate-700">绿色邻域半径 <span class="italic">ε</span></label>
+              <span id="val-eps" class="font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">0.40</span>
+            </div>
+            <input type="range" id="slider-eps" min="0.05" max="1.5" step="0.05" value="0.4" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-400">
+              <span>0.05（极窄）</span><span>0.75</span><span>1.5（很宽）</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 场景二控制区 -->
+        <div id="controls-2" class="hidden space-y-2 max-w-xl mx-auto">
+          <div class="flex items-center justify-between text-sm">
+            <label for="slider-N2" class="font-semibold text-slate-700">往后看：观察起始项 <span class="italic">N</span>（高亮 <span class="italic">n &gt; N</span>）</label>
+            <span id="val-N2" class="font-mono font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">5</span>
+          </div>
+          <input type="range" id="slider-N2" min="1" max="30" step="1" value="5" class="w-full slider-rose" />
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>N = 1</span><span>N = 15</span><span>N = 30</span>
+          </div>
+        </div>
+
+        <!-- 场景三控制区 -->
+        <div id="controls-3" class="hidden flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+          <div class="flex-1 space-y-2">
+            <div class="flex items-center justify-between text-sm">
+              <label for="slider-maxN3" class="font-semibold text-slate-700">显示项数范围 <span class="italic">n</span>：1 到 <span id="val-maxN3" class="font-mono font-bold text-indigo-600">25</span></label>
+              <span class="text-xs text-slate-500">当前末项 1/n = <strong id="val-lastTerm" class="text-emerald-600 font-mono">0.0400</strong> &gt; 0</span>
+            </div>
+            <input type="range" id="slider-maxN3" min="5" max="100" step="1" value="25" class="w-full slider-indigo" />
+            <div class="flex justify-between text-[11px] text-slate-400">
+              <span>n = 5</span><span>n = 50</span><span>n = 100（无限贴近 0）</span>
+            </div>
+          </div>
+          <button id="btn-animate-3" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-sm font-semibold shadow-sm transition-all whitespace-nowrap">
+            ▶ 播放逼近动画
+          </button>
+        </div>
+
+      </div>
+
+      <!-- 底部大白话实时解读 -->
+      <div id="explanation-box" class="rounded-2xl p-4 sm:p-5 bg-emerald-50 border border-emerald-200/80 text-emerald-900 flex items-start gap-3 transition-colors duration-200">
+        <div id="explanation-icon" class="text-xl leading-none mt-0.5">💡</div>
+        <div id="explanation-text" class="text-sm sm:text-base leading-relaxed font-medium">
+          <!-- 动态填充 -->
+        </div>
+      </div>
+
+    </main>
+
+    <!-- 简短页脚口诀 -->
+    <footer class="text-center text-xs text-slate-400 pb-2">
+      记住考试秒杀口诀：极限大于 0 ⇒ 某项起全为正；某项起全为正（或 ≥ 0） ⇒ 极限必须带等号 A ≥ 0
+    </footer>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 全局状态与 DOM 引用
+    // =========================================================================
+    const state = {
+      scene: 1,       // 当前场景：1, 2, 3
+      // 场景一参数
+      A: 1.0,
+      eps: 0.4,
+      // 场景二参数
+      N2: 5,
+      // 场景三参数
+      maxN3: 25,
+      isAnimating3: false,
+      animFrameId: null
+    };
+
+    const canvas = document.getElementById('mathCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const sceneTitleEl = document.getElementById('scene-title');
+    const sceneFormulaEl = document.getElementById('scene-formula');
+    const legendEl = document.getElementById('legend');
+    const explanationBox = document.getElementById('explanation-box');
+    const explanationIcon = document.getElementById('explanation-icon');
+    const explanationText = document.getElementById('explanation-text');
+
+    // =========================================================================
+    // Tab 切换与 UI 更新
+    // =========================================================================
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextScene = parseInt(btn.dataset.scene, 10);
+        if (nextScene === state.scene) return;
+        stopAnimation3();
+        state.scene = nextScene;
+
+        // 更新按钮样式
+        tabBtns.forEach(b => {
+          b.className = 'tab-btn flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-slate-100';
+        });
+        if (nextScene === 1) {
+          btn.className = 'tab-btn flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-emerald-600 text-white shadow-sm';
+        } else if (nextScene === 2) {
+          btn.className = 'tab-btn flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-rose-600 text-white shadow-sm';
+        } else {
+          btn.className = 'tab-btn flex-1 py-2.5 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-indigo-600 text-white shadow-sm';
+        }
+
+        // 切换控制面板
+        document.getElementById('controls-1').classList.toggle('hidden', nextScene !== 1);
+        document.getElementById('controls-2').classList.toggle('hidden', nextScene !== 2);
+        document.getElementById('controls-3').classList.toggle('hidden', nextScene !== 3);
+
+        // 更新标题与图例
+        if (nextScene === 1) {
+          sceneTitleEl.innerHTML = '结论(1) 正向保号：只要极限 A &gt; 0，后面就全是正数';
+          sceneFormulaEl.innerHTML = '当前数列：x<sub>n</sub> = A + 2.5 · (-1)<sup>n</sup> / n';
+          legendEl.innerHTML = `
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>n &gt; N 达标项</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>n ≤ N 早期项</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-rose-500"></span>y = 0 警戒线</span>
+          `;
+        } else if (nextScene === 2) {
+          sceneTitleEl.innerHTML = '反例演示：为什么前提必须写 A ≠ 0？';
+          sceneFormulaEl.innerHTML = '当前数列：x<sub>n</sub> = (-1)<sup>n</sup> / n &nbsp; (极限 A = 0)';
+          legendEl.innerHTML = `
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>正数项 (x<sub>n</sub> &gt; 0)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>负数项 (x<sub>n</sub> &lt; 0)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-rose-500"></span>y = 0 (也是极限 A)</span>
+          `;
+        } else {
+          sceneTitleEl.innerHTML = '结论(2) 反向保号与等号的坑：x<sub>n</sub> &gt; 0 只能推出 A ≥ 0';
+          sceneFormulaEl.innerHTML = '当前数列：x<sub>n</sub> = 1 / n &nbsp; (每一项都严格 &gt; 0，但极限 A = 0)';
+          legendEl.innerHTML = `
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>x<sub>n</sub> &gt; 0 (在 x 轴上方)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>终点极限 A = 0</span>
+          `;
+        }
+
+        render();
+      });
+    });
+
+    // =========================================================================
+    // 滑块事件绑定
+    // =========================================================================
+    const sliderA = document.getElementById('slider-A');
+    const sliderEps = document.getElementById('slider-eps');
+    const sliderN2 = document.getElementById('slider-N2');
+    const sliderMaxN3 = document.getElementById('slider-maxN3');
+    const btnAnimate3 = document.getElementById('btn-animate-3');
+
+    sliderA.addEventListener('input', (e) => {
+      state.A = parseFloat(e.target.value);
+      document.getElementById('val-A').textContent = state.A.toFixed(2);
+      render();
+    });
+
+    sliderEps.addEventListener('input', (e) => {
+      state.eps = parseFloat(e.target.value);
+      document.getElementById('val-eps').textContent = state.eps.toFixed(2);
+      render();
+    });
+
+    sliderN2.addEventListener('input', (e) => {
+      state.N2 = parseInt(e.target.value, 10);
+      document.getElementById('val-N2').textContent = state.N2;
+      render();
+    });
+
+    sliderMaxN3.addEventListener('input', (e) => {
+      stopAnimation3();
+      state.maxN3 = parseInt(e.target.value, 10);
+      updateScene3Labels();
+      render();
+    });
+
+    function updateScene3Labels() {
+      document.getElementById('val-maxN3').textContent = state.maxN3;
+      document.getElementById('val-lastTerm').textContent = (1 / state.maxN3).toFixed(4);
+    }
+
+    function stopAnimation3() {
+      state.isAnimating3 = false;
+      if (state.animFrameId) {
+        cancelAnimationFrame(state.animFrameId);
+        state.animFrameId = null;
+      }
+      btnAnimate3.textContent = '▶ 播放逼近动画';
+    }
+
+    btnAnimate3.addEventListener('click', () => {
+      if (state.isAnimating3) {
+        stopAnimation3();
+        return;
+      }
+      state.isAnimating3 = true;
+      btnAnimate3.textContent = '⏸ 停止动画';
+      if (state.maxN3 >= 100) state.maxN3 = 5;
+      let lastTime = performance.now();
+
+      function step(now) {
+        if (!state.isAnimating3) return;
+        if (now - lastTime > 60) {
+          state.maxN3 += 1;
+          sliderMaxN3.value = state.maxN3;
+          updateScene3Labels();
+          render();
+          lastTime = now;
+          if (state.maxN3 >= 100) {
+            stopAnimation3();
+            return;
+          }
+        }
+        state.animFrameId = requestAnimationFrame(step);
+      }
+      state.animFrameId = requestAnimationFrame(step);
+    });
+
+    // =========================================================================
+    // Canvas 高清自适应与绘制辅助
+    // =========================================================================
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w: rect.width, h: rect.height };
+    }
+
+    function render() {
+      const { w, h } = resizeCanvas();
+      ctx.clearRect(0, 0, w, h);
+
+      if (state.scene === 1) {
+        drawScene1(w, h);
+      } else if (state.scene === 2) {
+        drawScene2(w, h);
+      } else {
+        drawScene3(w, h);
+      }
+    }
+
+    // 坐标转换工具
+    function makeScaler(w, h, nMin, nMax, yMin, yMax) {
+      const pad = { top: 28, right: 32, bottom: 38, left: 52 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+      const xOf = (n) => pad.left + ((n - nMin) / (nMax - nMin)) * plotW;
+      const yOf = (y) => pad.top + ((yMax - y) / (yMax - yMin)) * plotH;
+      return { pad, plotW, plotH, xOf, yOf };
+    }
+
+    // 绘制基础网格与坐标轴
+    function drawGridAndAxes(w, h, scaler, yTicks, nTicks, yLabel = 'xₙ', xLabel = 'n') {
+      const { pad, xOf, yOf } = scaler;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.font = '11px Inter, sans-serif';
+      ctx.fillStyle = '#64748b';
+
+      // 横向网格与 Y 轴刻度
+      yTicks.forEach(val => {
+        const y = yOf(val);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(w - pad.right, y);
+        ctx.stroke();
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(val.toFixed(1), pad.left - 8, y);
+      });
+
+      // 纵向网格与 X 轴刻度
+      nTicks.forEach(n => {
+        const x = xOf(n);
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, h - pad.bottom);
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(String(n), x, h - pad.bottom + 8);
+      });
+
+      // 坐标轴外框底边与左边
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pad.top);
+      ctx.lineTo(pad.left, h - pad.bottom);
+      ctx.lineTo(w - pad.right, h - pad.bottom);
+      ctx.stroke();
+
+      // 轴标签
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(yLabel, pad.left - 18, pad.top - 8);
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText(xLabel, w - pad.right + 16, h - pad.bottom - 6);
+    }
+
+    // =========================================================================
+    // 场景一：结论(1) 正向保号 (A > 0 => x_n > 0)
+    // =========================================================================
+    function drawScene1(w, h) {
+      const A = state.A;
+      const eps = state.eps;
+      const maxN = 40;
+      const yMin = -0.8;
+      const yMax = 3.2;
+      const scaler = makeScaler(w, h, 0, maxN, yMin, yMax);
+      const { pad, xOf, yOf } = scaler;
+
+      // 计算理论阈值 N：使得对所有 n > N，有 2.5 / n < eps
+      const N = Math.floor(2.5 / eps);
+      const isSafeBandPositive = (A - eps) > 0;
+
+      // 1. 绘制绿色或警告色的 epsilon 邻域带
+      const bandTop = yOf(Math.min(yMax, A + eps));
+      const bandBottom = yOf(Math.max(yMin, A - eps));
+      ctx.fillStyle = isSafeBandPositive ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.14)';
+      ctx.fillRect(pad.left, bandTop, w - pad.left - pad.right, bandBottom - bandTop);
+
+      // 邻域边界虚线
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = isSafeBandPositive ? 'rgba(16, 185, 129, 0.6)' : 'rgba(245, 158, 11, 0.7)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, bandTop);
+      ctx.lineTo(w - pad.right, bandTop);
+      ctx.moveTo(pad.left, bandBottom);
+      ctx.lineTo(w - pad.right, bandBottom);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. 网格与坐标轴
+      drawGridAndAxes(w, h, scaler, [-0.5, 0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0], [1, 5, 10, 15, 20, 25, 30, 35, 40]);
+
+      // 3. y = 0 红色加粗警戒线
+      const y0 = yOf(0);
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y0);
+      ctx.lineTo(w - pad.right, y0);
+      ctx.stroke();
+      ctx.fillStyle = '#e11d48';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('y = 0 (正负分界线)', w - pad.right - 6, y0 - 4);
+
+      // 4. y = A 极限线
+      const yA = yOf(A);
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, yA);
+      ctx.lineTo(w - pad.right, yA);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#047857';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`极限 A = ${A.toFixed(2)}`, pad.left + 8, yA - 4);
+
+      // 5. 阈值 N 垂直分界线
+      if (N <= maxN) {
+        const xN = xOf(N);
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(xN, pad.top);
+        ctx.lineTo(xN, h - pad.bottom);
+        ctx.stroke();
+        ctx.restore();
+
+        // N 标签气泡
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(`N = ${N}`, xN, pad.top + 4);
+      }
+
+      // 6. 绘制数列点 x_n = A + 2.5 * (-1)^n / n
+      for (let n = 1; n <= maxN; n++) {
+        const val = A + (2.5 * Math.pow(-1, n)) / n;
+        const px = xOf(n);
+        const py = yOf(Math.max(yMin, Math.min(yMax, val)));
+        const isAfterN = n > N;
+
+        ctx.beginPath();
+        ctx.arc(px, py, isAfterN ? 4.5 : 3.8, 0, Math.PI * 2);
+        if (isAfterN) {
+          ctx.fillStyle = val > 0 ? '#10b981' : '#f43f5e';
+        } else {
+          ctx.fillStyle = '#f59e0b';
+        }
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      // 更新大白话解读
+      if (isSafeBandPositive) {
+        explanationBox.className = 'rounded-2xl p-4 sm:p-5 bg-emerald-50 border border-emerald-200/80 text-emerald-900 flex items-start gap-3 transition-colors duration-200';
+        explanationIcon.textContent = '✅';
+        const nTip = N <= maxN ? `第 <strong>N = ${N}</strong> 项` : `第 <strong>N = ${N}</strong> 项（向右超出当前视图）`;
+        explanationText.innerHTML = `
+          极限 <strong>A = ${A.toFixed(2)}</strong> 在 0 的右边，且绿色安全带 <strong>(${(A - eps).toFixed(2)}, ${(A + eps).toFixed(2)})</strong> 完全在 0 的上方！<br/>
+          只要从 ${nTip} 开始（n &gt; N），后面的点全都在绿带子里，<strong>100% 严格大于 0</strong>！
+        `;
+      } else {
+        explanationBox.className = 'rounded-2xl p-4 sm:p-5 bg-amber-50 border border-amber-200/80 text-amber-900 flex items-start gap-3 transition-colors duration-200';
+        explanationIcon.textContent = '⚠️';
+        explanationText.innerHTML = `
+          注意啦！现在的半径 <strong>ε = ${eps.toFixed(2)}</strong> 选得太大了（超过了 A = ${A.toFixed(2)}），带子底部 <strong>${(A - eps).toFixed(2)} ≤ 0</strong>，碰到了红线下方！<br/>
+          试着把 <strong>ε 滑块往左调小</strong>（让 ε &lt; A），就能把“安全带”整个拉回到 0 的上方！
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 场景二：为什么必须 A ≠ 0？（反例演示 (-1)^n / n -> 0）
+    // =========================================================================
+    function drawScene2(w, h) {
+      const maxN = 40;
+      const yMin = -1.1;
+      const yMax = 1.1;
+      const scaler = makeScaler(w, h, 0, maxN, yMin, yMax);
+      const { pad, xOf, yOf } = scaler;
+      const N = state.N2;
+
+      // 高亮 n > N 区域背景
+      const xN = xOf(N);
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.06)';
+      ctx.fillRect(xN, pad.top, (w - pad.right) - xN, h - pad.top - pad.bottom);
+
+      drawGridAndAxes(w, h, scaler, [-1.0, -0.5, 0, 0.5, 1.0], [1, 5, 10, 15, 20, 25, 30, 35, 40]);
+
+      // y = 0 基准线（也是极限 A = 0）
+      const y0 = yOf(0);
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y0);
+      ctx.lineTo(w - pad.right, y0);
+      ctx.stroke();
+      ctx.fillStyle = '#e11d48';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('y = 0 (极限 A 刚好踩在这里)', w - pad.right - 6, y0 - 6);
+
+      // 起始项 N 垂直虚线
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = '#e11d48';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(xN, pad.top);
+      ctx.lineTo(xN, h - pad.bottom);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#be123c';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(`当前起点 N = ${N}`, xN, pad.top + 4);
+
+      // 绘制点
+      for (let n = 1; n <= maxN; n++) {
+        const val = Math.pow(-1, n) / n;
+        const px = xOf(n);
+        const py = yOf(val);
+        const isAfterN = n > N;
+
+        ctx.beginPath();
+        ctx.arc(px, py, isAfterN ? 5 : 3.5, 0, Math.PI * 2);
+        if (!isAfterN) {
+          ctx.fillStyle = '#cbd5e1';
+        } else {
+          ctx.fillStyle = val > 0 ? '#10b981' : '#f43f5e';
+        }
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      explanationBox.className = 'rounded-2xl p-4 sm:p-5 bg-rose-50 border border-rose-200/80 text-rose-900 flex items-start gap-3 transition-colors duration-200';
+      explanationIcon.textContent = '❌';
+      explanationText.innerHTML = `
+        因为极限刚好踩在 <strong>0</strong> 上，无论你把起始项 <strong>N</strong> 往后拖到多大（现在是 <strong>N = ${N}</strong>），后面的点始终在 0 的上下两侧<strong>红绿交替</strong>来回横跳，正数和负数永远同时存在，<strong>根本保不住号！</strong>
+      `;
+    }
+
+    // =========================================================================
+    // 场景三：结论(2) 反向保号与等号的坑 (x_n > 0 => A >= 0)
+    // =========================================================================
+    function drawScene3(w, h) {
+      const maxN = state.maxN3;
+      const yMin = -0.15;
+      const yMax = 1.05;
+      const scaler = makeScaler(w, h, 0, maxN, yMin, yMax);
+      const { pad, xOf, yOf } = scaler;
+
+      // 生成合理的 X 轴刻度
+      const step = maxN <= 15 ? 2 : maxN <= 35 ? 5 : maxN <= 70 ? 10 : 20;
+      const nTicks = [1];
+      for (let t = step; t <= maxN; t += step) {
+        if (t !== 1) nTicks.push(t);
+      }
+
+      drawGridAndAxes(w, h, scaler, [-0.1, 0, 0.2, 0.4, 0.6, 0.8, 1.0], nTicks);
+
+      // y = 0 极限线
+      const y0 = yOf(0);
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y0);
+      ctx.lineTo(w - pad.right, y0);
+      ctx.stroke();
+
+      // 醒目标注右侧终点 A = 0 红点
+      ctx.beginPath();
+      ctx.arc(w - pad.right, y0, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#f43f5e';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#e11d48';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText('终点极限 A = 0（踩在 0 上！）', w - pad.right, y0 + 8);
+
+      // 绘制连线
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let n = 1; n <= maxN; n++) {
+        const px = xOf(n);
+        const py = yOf(1 / n);
+        if (n === 1) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // 绘制所有严格在 x 轴上方的绿点
+      const radius = maxN > 60 ? 3 : 4.2;
+      for (let n = 1; n <= maxN; n++) {
+        const px = xOf(n);
+        const py = yOf(1 / n);
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#10b981';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      explanationBox.className = 'rounded-2xl p-4 sm:p-5 bg-indigo-50 border border-indigo-200/80 text-indigo-900 flex items-start gap-3 transition-colors duration-200';
+      explanationIcon.textContent = '💡';
+      explanationText.innerHTML = `
+        看！虽然前 <strong>${maxN}</strong> 项（乃至无穷多项）里的每一个 <strong>x<sub>n</sub> = 1/n</strong> 都<strong>严格大于 0</strong>（全部在红线上方，最后一项是 <strong>${(1 / maxN).toFixed(4)}</strong>），但它的终点（极限 <strong>A</strong>）却刚好踩在了 <strong>0</strong> 上！<br/>
+        所以反向推极限时，<strong>必须带上等号：A ≥ 0</strong>！
+      `;
+    }
+
+    // =========================================================================
+    // 初始化与窗口缩放监听
+    // =========================================================================
+    window.addEventListener('resize', render);
+    window.addEventListener('load', render);
+    render();
+  </script>
+</body>
+</html>
