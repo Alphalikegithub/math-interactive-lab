@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高数例题可视化：f(x) = k(x - a)² 的开口方向与极值判定</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Inter 字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    /* 自定义滑块基础样式 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+      transition: background 0.2s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--thumb-color, #f43f5e);
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      border: 2.5px solid #ffffff;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"].slider-slate {
+      --thumb-color: #475569;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 页面主容器 -->
+  <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col gap-5">
+
+    <!-- 顶部标题 -->
+    <header class="text-center space-y-1.5">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-600 text-xs font-semibold shadow-sm">
+        <span>高等数学 · 例题 5 交互演示</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+        函数 <span class="font-mono">f(x) = k(x - a)²</span> 的开口方向与极值判定
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-500">
+        拖动系数 <span class="font-semibold text-slate-700 italic">k</span> 与顶点 <span class="font-semibold text-slate-700 italic">a</span>，直观感受“极限正负号如何决定碗口朝向”
+      </p>
+    </header>
+
+    <!-- 主内容两栏布局（移动端上下堆叠） -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+      <!-- 左侧：Canvas 坐标系与控制区 -->
+      <section class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-slate-200/80 p-4 sm:p-5 flex flex-col gap-4">
+
+        <!-- Canvas 容器 -->
+        <div class="relative w-full h-[300px] sm:h-[360px] rounded-2xl overflow-hidden bg-slate-50/70 border border-slate-200/70">
+          <canvas id="plotCanvas" class="w-full h-full block"></canvas>
+          <!-- 右上角图例 -->
+          <div class="absolute top-3 right-3 flex items-center gap-3 bg-white/90 backdrop-blur-sm px-2.5 py-1.5 rounded-xl border border-slate-200/80 text-[11px] font-medium text-slate-600 shadow-sm">
+            <span class="flex items-center gap-1.5"><span id="legendCurveDot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>f(x) 曲线</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 border-t-2 border-dashed border-amber-500"></span>水平切线 y=0</span>
+          </div>
+        </div>
+
+        <!-- 快捷按钮组 -->
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button id="btnPresetNeg" type="button" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-rose-500 hover:bg-rose-600 active:scale-[0.98] text-white shadow-sm flex items-center justify-center gap-1.5">
+            <span>设为 -1</span>
+            <span class="text-xs opacity-90 font-normal">（题目原例：极大值）</span>
+          </button>
+          <button id="btnPresetPos" type="button" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold transition-all duration-200 bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] text-white shadow-sm flex items-center justify-center gap-1.5">
+            <span>设为 +1</span>
+            <span class="text-xs opacity-90 font-normal">（反向对比：极小值）</span>
+          </button>
+        </div>
+
+        <!-- 滑动条控制面板 -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/60 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- 系数 k 滑块 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-sm">
+              <label for="sliderK" class="font-semibold text-slate-700">系数 <span class="italic font-mono">k</span>（极限值）</label>
+              <span id="valK" class="font-mono font-bold px-2 py-0.5 rounded-md text-xs bg-rose-50 text-rose-600 border border-rose-200">-1.0</span>
+            </div>
+            <input type="range" id="sliderK" min="-3" max="3" step="0.1" value="-1" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-400 font-mono">
+              <span>-3.0</span><span>0</span><span>+3.0</span>
+            </div>
+          </div>
+
+          <!-- 顶点 a 滑块 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-sm">
+              <label for="sliderA" class="font-semibold text-slate-700">顶点位置 <span class="italic font-mono">a</span></label>
+              <span id="valA" class="font-mono font-bold px-2 py-0.5 rounded-md text-xs bg-slate-200/80 text-slate-700">1.0</span>
+            </div>
+            <input type="range" id="sliderA" min="-3" max="3" step="0.5" value="1" class="w-full slider-slate" />
+            <div class="flex justify-between text-[11px] text-slate-400 font-mono">
+              <span>-3.0</span><span>0</span><span>+3.0</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- 右侧：实时状态卡片 -->
+      <aside class="lg:col-span-5 flex flex-col gap-4">
+
+        <!-- 主状态卡片 -->
+        <div id="statusCard" class="bg-white rounded-3xl shadow-sm border-2 border-rose-200 p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5 transition-colors duration-200">
+
+          <div class="space-y-4">
+            <!-- 顶部徽章 -->
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">实时判定结果</span>
+              <span id="badgeSign" class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">k &lt; 0 (负数)</span>
+            </div>
+
+            <!-- 函数解析式 -->
+            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100 space-y-1">
+              <div class="text-xs text-slate-500">当前函数解析式</div>
+              <div id="displayFormula" class="text-lg sm:text-xl font-bold font-mono text-slate-900">
+                f(x) = -(x - 1)²
+              </div>
+            </div>
+
+            <!-- 极限值公式 -->
+            <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-100 space-y-1.5">
+              <div class="text-xs text-slate-500">对应的题目极限条件</div>
+              <div class="text-sm sm:text-base font-mono text-slate-800 flex items-center flex-wrap gap-1.5">
+                <span class="inline-flex flex-col items-center leading-none text-xs">
+                  <span class="font-semibold">lim</span>
+                  <span class="text-[10px] text-slate-500">x→<span class="limitA">1</span></span>
+                </span>
+                <span class="inline-flex flex-col items-center leading-tight text-xs sm:text-sm">
+                  <span class="border-b border-slate-700 px-1 pb-0.5">f(x) - f(<span class="limitA">1</span>)</span>
+                  <span class="pt-0.5">(x - <span class="limitA">1</span>)²</span>
+                </span>
+                <span>=</span>
+                <span id="displayLimitK" class="font-bold text-lg text-rose-600">-1.0</span>
+              </div>
+            </div>
+
+            <!-- 核心结论两格 -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-2xl p-3.5 border border-slate-100 bg-slate-50 space-y-1">
+                <div class="text-xs text-slate-500">开口方向</div>
+                <div id="displayOpening" class="text-base sm:text-lg font-bold text-rose-600">开口朝下 ↓</div>
+              </div>
+              <div class="rounded-2xl p-3.5 border border-slate-100 bg-slate-50 space-y-1">
+                <div class="text-xs text-slate-500">x = <span class="limitA">1</span> 处结论</div>
+                <div id="displayExtremum" class="text-base sm:text-lg font-bold text-rose-600">取得极大值</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 大白话比喻框 -->
+          <div id="metaphorBox" class="rounded-2xl p-4 bg-rose-50 border border-rose-200/80 text-rose-900 flex items-start gap-3 transition-colors duration-200">
+            <span id="metaphorIcon" class="text-2xl leading-none mt-0.5">🥣</span>
+            <div class="space-y-1">
+              <div id="metaphorTitle" class="text-sm font-bold">倒扣的碗，顶点在最高处</div>
+              <p id="metaphorDesc" class="text-xs sm:text-sm leading-relaxed opacity-90">
+                因为系数 k = -1.0 &lt; 0，曲线在顶点 (1, 0) 处往下弯，四周都比顶点低，所以这里取得极大值！
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- 底部一句话总结 -->
+    <footer class="text-center text-xs text-slate-400 pb-2">
+      记住考场秒杀规律：极限 k &lt; 0 ⇔ 倒扣的碗（极大值） · 极限 k &gt; 0 ⇔ 正放的碗（极小值）
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 状态管理
+    // =========================================================================
+    const state = {
+      k: -1.0,
+      a: 1.0,
+      animId: null
+    };
+
+    const canvas = document.getElementById('plotCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const sliderK = document.getElementById('sliderK');
+    const sliderA = document.getElementById('sliderA');
+    const valK = document.getElementById('valK');
+    const valA = document.getElementById('valA');
+    const btnPresetNeg = document.getElementById('btnPresetNeg');
+    const btnPresetPos = document.getElementById('btnPresetPos');
+
+    const statusCard = document.getElementById('statusCard');
+    const badgeSign = document.getElementById('badgeSign');
+    const displayFormula = document.getElementById('displayFormula');
+    const displayLimitK = document.getElementById('displayLimitK');
+    const displayOpening = document.getElementById('displayOpening');
+    const displayExtremum = document.getElementById('displayExtremum');
+    const metaphorBox = document.getElementById('metaphorBox');
+    const metaphorIcon = document.getElementById('metaphorIcon');
+    const metaphorTitle = document.getElementById('metaphorTitle');
+    const metaphorDesc = document.getElementById('metaphorDesc');
+    const legendCurveDot = document.getElementById('legendCurveDot');
+    const limitAEls = document.querySelectorAll('.limitA');
+
+    // =========================================================================
+    // 颜色主题辅助
+    // =========================================================================
+    function getTheme(k) {
+      if (k < -0.001) {
+        return {
+          mode: 'neg',
+          main: '#f43f5e',       // rose-500
+          dark: '#e11d48',       // rose-600
+          fill: 'rgba(244, 63, 94, 0.10)',
+          cardBorder: 'border-rose-200',
+          badgeClass: 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700',
+          badgeText: 'k < 0 (负数)',
+          valKClass: 'font-mono font-bold px-2 py-0.5 rounded-md text-xs bg-rose-50 text-rose-600 border border-rose-200',
+          boxClass: 'rounded-2xl p-4 bg-rose-50 border border-rose-200/80 text-rose-900 flex items-start gap-3 transition-colors duration-200',
+          textClass: 'text-rose-600',
+          opening: '开口朝下 ↓',
+          extremum: '取得极大值',
+          icon: '⛰️',
+          title: '倒扣的碗，顶点在最高处',
+          desc: `因为系数 k = ${k.toFixed(1)} < 0，抛物线在顶点 (${formatNum(state.a)}, 0) 处往下弯，四周都比顶点低，所以这里取得极大值！`
+        };
+      } else if (k > 0.001) {
+        return {
+          mode: 'pos',
+          main: '#10b981',       // emerald-500
+          dark: '#059669',       // emerald-600
+          fill: 'rgba(16, 185, 129, 0.10)',
+          cardBorder: 'border-emerald-200',
+          badgeClass: 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700',
+          badgeText: 'k > 0 (正数)',
+          valKClass: 'font-mono font-bold px-2 py-0.5 rounded-md text-xs bg-emerald-50 text-emerald-600 border border-emerald-200',
+          boxClass: 'rounded-2xl p-4 bg-emerald-50 border border-emerald-200/80 text-emerald-900 flex items-start gap-3 transition-colors duration-200',
+          textClass: 'text-emerald-600',
+          opening: '开口朝上 ↑',
+          extremum: '取得极小值',
+          icon: '🥣',
+          title: '正放的碗，顶点在最低处',
+          desc: `因为系数 k = +${k.toFixed(1)} > 0，抛物线在顶点 (${formatNum(state.a)}, 0) 处往上翘，四周都比顶点高，所以这里取得极小值！`
+        };
+      } else {
+        return {
+          mode: 'zero',
+          main: '#64748b',       // slate-500
+          dark: '#475569',       // slate-600
+          fill: 'rgba(100, 116, 139, 0.08)',
+          cardBorder: 'border-slate-200',
+          badgeClass: 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700',
+          badgeText: 'k = 0 (临界)',
+          valKClass: 'font-mono font-bold px-2 py-0.5 rounded-md text-xs bg-slate-200 text-slate-700 border border-slate-300',
+          boxClass: 'rounded-2xl p-4 bg-slate-100 border border-slate-200 text-slate-800 flex items-start gap-3 transition-colors duration-200',
+          textClass: 'text-slate-600',
+          opening: '退化为直线 —',
+          extremum: '非极值（常函数）',
+          icon: '➖',
+          title: '完全压平了，没有高低之分',
+          desc: `当 k = 0 时，f(x) 恒等于 0，变成了一条贴着 x 轴的水平直线，严格意义上没有“最高”或“最低”的凸起或凹陷。`
+        };
+      }
+    }
+
+    function formatNum(n) {
+      return Number.isInteger(n) ? String(n) : n.toFixed(1);
+    }
+
+    function formatFormula(k, a) {
+      const kRounded = Math.round(k * 10) / 10;
+      if (Math.abs(kRounded) < 0.001) return 'f(x) = 0';
+      let kStr = '';
+      if (kRounded === -1) kStr = '-';
+      else if (kRounded === 1) kStr = '';
+      else kStr = `${formatNum(kRounded)}`;
+
+      let inner = 'x';
+      if (a > 0) inner = `(x - ${formatNum(a)})`;
+      else if (a < 0) inner = `(x + ${formatNum(Math.abs(a))})`;
+      return `f(x) = ${kStr}${inner}²`;
+    }
+
+    // =========================================================================
+    // 更新 UI 文本与样式
+    // =========================================================================
+    function updateUI() {
+      const theme = getTheme(state.k);
+
+      // 滑块数值与拇指颜色
+      valK.textContent = (state.k > 0 ? '+' : '') + state.k.toFixed(1);
+      valK.className = theme.valKClass;
+      sliderK.style.setProperty('--thumb-color', theme.main);
+      valA.textContent = formatNum(state.a);
+
+      // 图例颜色
+      legendCurveDot.style.backgroundColor = theme.main;
+
+      // 卡片边框与徽章
+      statusCard.className = `bg-white rounded-3xl shadow-sm border-2 ${theme.cardBorder} p-5 sm:p-6 flex-1 flex flex-col justify-between gap-5 transition-colors duration-200`;
+      badgeSign.className = theme.badgeClass;
+      badgeSign.textContent = theme.badgeText;
+
+      // 公式与极限值
+      displayFormula.textContent = formatFormula(state.k, state.a);
+      displayLimitK.textContent = (state.k > 0 ? '+' : '') + state.k.toFixed(1);
+      displayLimitK.className = `font-bold text-lg ${theme.textClass}`;
+      limitAEls.forEach(el => el.textContent = formatNum(state.a));
+
+      // 结论
+      displayOpening.textContent = theme.opening;
+      displayOpening.className = `text-base sm:text-lg font-bold ${theme.textClass}`;
+      displayExtremum.textContent = theme.extremum;
+      displayExtremum.className = `text-base sm:text-lg font-bold ${theme.textClass}`;
+
+      // 比喻框
+      metaphorBox.className = theme.boxClass;
+      metaphorIcon.textContent = theme.icon;
+      metaphorTitle.textContent = theme.title;
+      metaphorDesc.textContent = theme.desc;
+    }
+
+    // =========================================================================
+    // Canvas 绘制逻辑
+    // =========================================================================
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w: rect.width, h: rect.height };
+    }
+
+    function drawPlot() {
+      const { w, h } = resizeCanvas();
+      ctx.clearRect(0, 0, w, h);
+
+      const theme = getTheme(state.k);
+
+      // 固定数学视窗范围：x ∈ [-5, 5], y ∈ [-6, 6]
+      const xMin = -5, xMax = 5;
+      const yMin = -6, yMax = 6;
+      const pad = 28;
+      const plotW = w - pad * 2;
+      const plotH = h - pad * 2;
+
+      const xOf = (x) => pad + ((x - xMin) / (xMax - xMin)) * plotW;
+      const yOf = (y) => pad + ((yMax - y) / (yMax - yMin)) * plotH;
+
+      // 1. 背景网格
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let x = -5; x <= 5; x++) {
+        const px = xOf(x);
+        ctx.beginPath();
+        ctx.moveTo(px, pad);
+        ctx.lineTo(px, h - pad);
+        ctx.stroke();
+      }
+      for (let y = -6; y <= 6; y += 2) {
+        const py = yOf(y);
+        ctx.beginPath();
+        ctx.moveTo(pad, py);
+        ctx.lineTo(w - pad, py);
+        ctx.stroke();
+      }
+
+      // 2. X 轴与 Y 轴
+      const ox = xOf(0);
+      const oy = yOf(0);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.6;
+
+      // X 轴
+      ctx.beginPath();
+      ctx.moveTo(pad, oy);
+      ctx.lineTo(w - pad, oy);
+      ctx.stroke();
+      // Y 轴
+      ctx.beginPath();
+      ctx.moveTo(ox, pad);
+      ctx.lineTo(ox, h - pad);
+      ctx.stroke();
+
+      // 坐标刻度文字
+      ctx.fillStyle = '#64748b';
+      ctx.font = '11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let x = -4; x <= 4; x++) {
+        if (x === 0) continue;
+        ctx.fillText(String(x), xOf(x), oy + 6);
+      }
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let y = -4; y <= 4; y += 2) {
+        if (y === 0) continue;
+        ctx.fillText(String(y), ox - 6, yOf(y));
+      }
+      // 原点与轴标签
+      ctx.fillText('0', ox - 6, oy + 12);
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('x', w - pad - 2, oy - 6);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('y', ox + 8, pad + 2);
+
+      // 3. 抛物线曲线 f(x) = k(x - a)^2
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad, pad, plotW, plotH);
+      ctx.clip();
+
+      ctx.strokeStyle = theme.main;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const steps = 220;
+      for (let i = 0; i <= steps; i++) {
+        const x = xMin + (i / steps) * (xMax - xMin);
+        const y = state.k * Math.pow(x - state.a, 2);
+        const px = xOf(x);
+        const py = yOf(y);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // 4. 顶点 (a, 0) 处的水平切线标注
+      const vx = xOf(state.a);
+      const vy = yOf(0);
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(vx - 60, vy);
+      ctx.lineTo(vx + 60, vy);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.restore();
+
+      // 5. 突出标注顶点 (a, 0)
+      ctx.beginPath();
+      ctx.arc(vx, vy, 11, 0, Math.PI * 2);
+      ctx.fillStyle = theme.fill;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(vx, vy, 6, 0, Math.PI * 2);
+      ctx.fillStyle = theme.main;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 顶点标签气泡
+      const labelText = `顶点 (${formatNum(state.a)}, 0)`;
+      ctx.font = 'bold 12px Inter, sans-serif';
+      const labelW = ctx.measureText(labelText).width + 14;
+      const labelH = 24;
+      // 朝下时标签放在上方，朝上时标签放在下方，避免遮挡曲线
+      const offsetY = state.k <= 0 ? -34 : 14;
+      const boxX = Math.max(pad, Math.min(w - pad - labelW, vx - labelW / 2));
+      const boxY = vy + offsetY;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = theme.main;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(boxX, boxY, labelW, labelH, 8);
+      } else {
+        ctx.rect(boxX, boxY, labelW, labelH);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = theme.dark;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelText, boxX + labelW / 2, boxY + labelH / 2 + 0.5);
+    }
+
+    function renderAll() {
+      updateUI();
+      drawPlot();
+    }
+
+    // =========================================================================
+    // 平滑切换动画
+    // =========================================================================
+    function animateKTo(targetK) {
+      if (state.animId) cancelAnimationFrame(state.animId);
+      const startK = state.k;
+      const duration = 350;
+      const startTime = performance.now();
+
+      function tick(now) {
+        const t = Math.min(1, (now - startTime) / duration);
+        // easeOutCubic
+        const eased = 1 - Math.pow(1 - t, 3);
+        state.k = startK + (targetK - startK) * eased;
+        sliderK.value = state.k.toFixed(1);
+        renderAll();
+        if (t < 1) {
+          state.animId = requestAnimationFrame(tick);
+        } else {
+          state.k = targetK;
+          sliderK.value = targetK;
+          renderAll();
+          state.animId = null;
+        }
+      }
+      state.animId = requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // 事件监听
+    // =========================================================================
+    sliderK.addEventListener('input', (e) => {
+      if (state.animId) {
+        cancelAnimationFrame(state.animId);
+        state.animId = null;
+      }
+      state.k = parseFloat(e.target.value);
+      renderAll();
+    });
+
+    sliderA.addEventListener('input', (e) => {
+      state.a = parseFloat(e.target.value);
+      renderAll();
+    });
+
+    btnPresetNeg.addEventListener('click', () => animateKTo(-1));
+    btnPresetPos.addEventListener('click', () => animateKTo(1));
+
+    window.addEventListener('resize', drawPlot);
+    window.addEventListener('load', renderAll);
+    renderAll();
+  </script>
+</body>
+</html>
