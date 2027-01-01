@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高数可视化：sin(1/x) 与 x·sin(1/x) 的疯狂震荡</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Inter 字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    /* 自定义滑块样式 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #4f46e5;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+      border: 2.5px solid #ffffff;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 主容器 -->
+  <div class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col gap-5">
+
+    <!-- 1. 顶部标题区 -->
+    <header class="text-center space-y-1.5">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold">
+        <span>高等数学 · 复合函数极限反例可视化</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+        为什么 <span class="font-mono text-indigo-600">sin(1/x)</span> 越靠近 0 越疯狂震荡？
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-500 max-w-2xl mx-auto">
+        拖动“放大靠近 0”滑块，亲眼看看无穷多个零点如何违反了复合函数极限运算法则中的 <strong class="text-rose-600 font-mono">g(x) ≠ 0</strong> 条件
+      </p>
+    </header>
+
+    <!-- 2. 模式切换标签页 -->
+    <nav class="flex flex-col sm:flex-row gap-2 bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80" role="tablist">
+      <button id="tab-sin" type="button" class="flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-indigo-600 text-white shadow-sm">
+        模式一：y = sin(1/x)（纯震荡 · 极限不存在）
+      </button>
+      <button id="tab-xsin" type="button" class="flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-slate-100">
+        模式二：y = x · sin(1/x)（衰减震荡 · 趋近于 0）
+      </button>
+    </nav>
+
+    <!-- 3. 核心可视化卡片 -->
+    <main class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-4 sm:p-6 flex flex-col gap-5">
+
+      <!-- 顶部信息与图例 -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div>
+          <h2 id="mode-title" class="text-base sm:text-lg font-bold text-slate-900">
+            y = sin(1/x)：始终在 [-1, 1] 之间疯狂震荡
+          </h2>
+          <p id="mode-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            当 x 越靠近 0，1/x 越大，正弦函数转完一圈的速度就越快
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-indigo-600"></span>函数曲线</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>零点 x = 1/(kπ)</span>
+          <span id="legend-envelope" class="hidden items-center gap-1.5"><span class="w-3 h-0.5 border-t-2 border-dashed border-amber-500"></span>包络线 y = ±|x|</span>
+        </div>
+      </div>
+
+      <!-- Canvas 绘图容器 -->
+      <div class="relative w-full h-[320px] sm:h-[400px] rounded-2xl overflow-hidden bg-slate-50/70 border border-slate-200/70">
+        <canvas id="plotCanvas" class="w-full h-full block"></canvas>
+        <!-- 左上角视野徽章 -->
+        <div class="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-slate-200/80 text-[11px] font-mono text-slate-600 shadow-sm">
+          x ∈ [<span id="badge-range-neg">-1.00</span>, <span id="badge-range-pos">1.00</span>]
+        </div>
+        <!-- 右上角零点计数 -->
+        <div class="absolute top-3 right-3 bg-rose-50/95 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-rose-200 text-[11px] font-medium text-rose-700 shadow-sm">
+          当前视野已标出零点：<strong id="badge-zeros" class="font-mono">0</strong> 个（实际有 ∞ 个）
+        </div>
+      </div>
+
+      <!-- 控制面板 -->
+      <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200/60 flex flex-col md:flex-row md:items-center gap-5">
+        <!-- 放大靠近 0 滑块 -->
+        <div class="flex-1 space-y-2">
+          <div class="flex items-center justify-between text-sm">
+            <label for="slider-zoom" class="font-semibold text-slate-700">🔍 放大靠近 0（向右拖动无限放大）</label>
+            <span id="val-range" class="font-mono font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200">±1.000</span>
+          </div>
+          <input type="range" id="slider-zoom" min="0" max="100" step="1" value="0" class="w-full" />
+          <div class="flex justify-between text-[11px] text-slate-400 font-mono">
+            <span>范围 ±1.00</span>
+            <span>放大 ±0.20</span>
+            <span>极限放大 ±0.02</span>
+          </div>
+        </div>
+
+        <!-- 包络线开关 -->
+        <div class="flex items-center justify-between md:justify-end gap-3 pt-2 md:pt-0 border-t md:border-t-0 border-slate-200">
+          <label for="toggle-envelope" class="text-sm font-semibold text-slate-700 cursor-pointer select-none">
+            显示包络线 <span class="font-mono text-amber-600">y = ±|x|</span>
+          </label>
+          <button id="toggle-envelope" type="button" role="switch" aria-checked="false" class="relative inline-flex h-6 w-11 items-center rounded-full bg-slate-300 transition-colors duration-200 focus:outline-none">
+            <span id="toggle-knob" class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 translate-x-1"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 底部动态提示框 -->
+      <div id="tip-box" class="rounded-2xl p-4 sm:p-5 bg-rose-50 border border-rose-200/80 text-rose-900 flex items-start gap-3">
+        <span class="text-xl leading-none mt-0.5">⚠️</span>
+        <div id="tip-text" class="text-sm leading-relaxed space-y-1">
+          <!-- 动态更新 -->
+        </div>
+      </div>
+
+    </main>
+
+    <!-- 页脚总结 -->
+    <footer class="text-center text-xs text-slate-400 pb-2">
+      考研避坑提醒：使用重要极限 lim sin(g(x))/g(x) = 1 时，除了要求 g(x) → 0，还必须满足在 0 的去心邻域内 g(x) ≠ 0！
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 状态管理
+    // =========================================================================
+    const state = {
+      mode: 'sin',          // 'sin' 或 'xsin'
+      range: 1.0,           // x 轴显示范围 [-range, range]
+      showEnvelope: false   // 是否显示包络线 y = ±|x|
+    };
+
+    const canvas = document.getElementById('plotCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const tabSin = document.getElementById('tab-sin');
+    const tabXSin = document.getElementById('tab-xsin');
+    const modeTitle = document.getElementById('mode-title');
+    const modeSubtitle = document.getElementById('mode-subtitle');
+    const legendEnvelope = document.getElementById('legend-envelope');
+
+    const sliderZoom = document.getElementById('slider-zoom');
+    const valRange = document.getElementById('val-range');
+    const badgeRangeNeg = document.getElementById('badge-range-neg');
+    const badgeRangePos = document.getElementById('badge-range-pos');
+    const badgeZeros = document.getElementById('badge-zeros');
+
+    const toggleEnvelopeBtn = document.getElementById('toggle-envelope');
+    const toggleKnob = document.getElementById('toggle-knob');
+    const tipText = document.getElementById('tip-text');
+
+    // 将滑块 [0, 100] 指数映射到 range [1.0, 0.02]，让放大手感更平滑均匀
+    function sliderToRange(val) {
+      const t = val / 100;
+      return 1.0 * Math.pow(0.02, t);
+    }
+
+    // =========================================================================
+    // UI 切换与事件
+    // =========================================================================
+    function updateEnvelopeUI() {
+      toggleEnvelopeBtn.setAttribute('aria-checked', String(state.showEnvelope));
+      if (state.showEnvelope) {
+        toggleEnvelopeBtn.classList.remove('bg-slate-300');
+        toggleEnvelopeBtn.classList.add('bg-amber-500');
+        toggleKnob.classList.remove('translate-x-1');
+        toggleKnob.classList.add('translate-x-6');
+        legendEnvelope.classList.remove('hidden');
+        legendEnvelope.classList.add('flex');
+      } else {
+        toggleEnvelopeBtn.classList.remove('bg-amber-500');
+        toggleEnvelopeBtn.classList.add('bg-slate-300');
+        toggleKnob.classList.remove('translate-x-6');
+        toggleKnob.classList.add('translate-x-1');
+        legendEnvelope.classList.remove('flex');
+        legendEnvelope.classList.add('hidden');
+      }
+    }
+
+    tabSin.addEventListener('click', () => {
+      if (state.mode === 'sin') return;
+      state.mode = 'sin';
+      state.showEnvelope = false;
+      tabSin.className = 'flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-indigo-600 text-white shadow-sm';
+      tabXSin.className = 'flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-slate-100';
+      modeTitle.textContent = 'y = sin(1/x)：始终在 [-1, 1] 之间疯狂震荡';
+      modeSubtitle.textContent = '当 x 越靠近 0，1/x 越大，正弦函数转完一圈的速度就越快';
+      updateEnvelopeUI();
+      render();
+    });
+
+    tabXSin.addEventListener('click', () => {
+      if (state.mode === 'xsin') return;
+      state.mode = 'xsin';
+      state.showEnvelope = true; // 模式二默认开启包络线
+      tabXSin.className = 'flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 bg-indigo-600 text-white shadow-sm';
+      tabSin.className = 'flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-slate-100';
+      modeTitle.textContent = 'y = x · sin(1/x)：被 y = ±|x| 夹住的衰减震荡';
+      modeSubtitle.textContent = '虽然整体被夹逼趋近于 0，但它在 0 附近依然穿过 x 轴无穷多次！';
+      updateEnvelopeUI();
+      render();
+    });
+
+    sliderZoom.addEventListener('input', (e) => {
+      state.range = sliderToRange(parseFloat(e.target.value));
+      render();
+    });
+
+    toggleEnvelopeBtn.addEventListener('click', () => {
+      state.showEnvelope = !state.showEnvelope;
+      updateEnvelopeUI();
+      render();
+    });
+
+    // =========================================================================
+    // Canvas 高清绘制
+    // =========================================================================
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w: rect.width, h: rect.height };
+    }
+
+    function render() {
+      const { w, h } = resizeCanvas();
+      ctx.clearRect(0, 0, w, h);
+
+      const xRange = state.range;
+      const yRange = state.mode === 'sin' ? 1.35 : Math.max(xRange * 1.15, 0.025);
+      const pad = { top: 36, right: 24, bottom: 28, left: 48 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const xOf = (x) => pad.left + ((x + xRange) / (2 * xRange)) * plotW;
+      const yOf = (y) => pad.top + ((yRange - y) / (2 * yRange)) * plotH;
+
+      // 更新范围标签
+      const rangeStr = xRange < 0.1 ? xRange.toFixed(3) : xRange.toFixed(2);
+      valRange.textContent = `±${xRange.toFixed(3)}`;
+      badgeRangeNeg.textContent = `-${rangeStr}`;
+      badgeRangePos.textContent = rangeStr;
+
+      // 1. 绘制网格线
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      const xSteps = [-1, -0.5, 0, 0.5, 1];
+      ctx.font = '11px Inter, sans-serif';
+      ctx.fillStyle = '#64748b';
+      xSteps.forEach(frac => {
+        const xv = frac * xRange;
+        const px = xOf(xv);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, h - pad.bottom);
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const label = frac === 0 ? '0' : (xv < 0 ? '-' : '') + (Math.abs(xv) < 0.1 ? Math.abs(xv).toFixed(3) : Math.abs(xv).toFixed(2));
+        ctx.fillText(label, px, h - pad.bottom + 6);
+      });
+
+      const ySteps = state.mode === 'sin' ? [-1, -0.5, 0, 0.5, 1] : [-xRange, -xRange / 2, 0, xRange / 2, xRange];
+      ySteps.forEach(yv => {
+        const py = yOf(yv);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(w - pad.right, py);
+        ctx.stroke();
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        const label = Math.abs(yv) < 1e-6 ? '0' : (Math.abs(yv) < 0.1 ? yv.toFixed(3) : yv.toFixed(2));
+        ctx.fillText(label, pad.left - 8, py);
+      });
+
+      // 2. 绘制 X 轴与 Y 轴
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      const y0 = yOf(0);
+      const x0 = xOf(0);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y0);
+      ctx.lineTo(w - pad.right, y0);
+      ctx.moveTo(x0, pad.top);
+      ctx.lineTo(x0, h - pad.bottom);
+      ctx.stroke();
+
+      // 3. 裁剪绘图区
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.left, pad.top, plotW, plotH);
+      ctx.clip();
+
+      // 4. 绘制包络线 y = ±|x|（如果开启）
+      if (state.showEnvelope) {
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(xOf(-xRange), yOf(xRange));
+        ctx.lineTo(xOf(0), yOf(0));
+        ctx.lineTo(xOf(xRange), yOf(xRange));
+        ctx.moveTo(xOf(-xRange), yOf(-xRange));
+        ctx.lineTo(xOf(0), yOf(0));
+        ctx.lineTo(xOf(xRange), yOf(-xRange));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 5. 高密度采样绘制函数曲线
+      const samples = Math.max(2400, Math.floor(plotW * 4));
+      ctx.strokeStyle = '#4f46e5';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= samples; i++) {
+        const x = -xRange + (i / samples) * (2 * xRange);
+        // 跳过极靠近 0 的奇点，避免连线错乱
+        if (Math.abs(x) < xRange * 0.004) {
+          started = false;
+          continue;
+        }
+        const y = state.mode === 'sin' ? Math.sin(1 / x) : x * Math.sin(1 / x);
+        const px = xOf(x);
+        const py = yOf(y);
+        if (!started) {
+          ctx.moveTo(px, py);
+          started = true;
+        } else {
+          ctx.lineTo(px, py);
+        }
+      }
+      ctx.stroke();
+
+      // 6. 标出部分零点 x = 1 / (k * π)
+      const kMin = Math.ceil(1 / (xRange * Math.PI));
+      const maxZerosToDraw = 60; // 避免过于密集卡顿，最多每侧画 60 个
+      let drawnCount = 0;
+      ctx.fillStyle = '#f43f5e';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+
+      for (let k = kMin; k < kMin + maxZerosToDraw; k++) {
+        const xPos = 1 / (k * Math.PI);
+        if (xPos > xRange) continue;
+        // 右侧零点
+        ctx.beginPath();
+        ctx.arc(xOf(xPos), y0, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // 左侧零点
+        ctx.beginPath();
+        ctx.arc(xOf(-xPos), y0, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawnCount += 2;
+      }
+
+      // 原点空心圆提示（在 x=0 处无定义）
+      ctx.beginPath();
+      ctx.arc(x0, y0, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.restore();
+
+      // 更新零点数量徽章
+      badgeZeros.textContent = String(drawnCount);
+
+      // 更新底部动态提示
+      if (state.mode === 'sin') {
+        tipText.innerHTML = `
+          <div><strong>当前视野：x ∈ [-${rangeStr}, ${rangeStr}]</strong>（你可以继续向右放大，密度永远不会变稀疏！）</div>
+          <div><strong>为什么极限不存在？</strong> 无论把视野放大多少倍，曲线都在 <strong>-1 到 +1</strong> 之间疯狂震荡，找不到一个确定的落脚点。</div>
+        `;
+      } else {
+        tipText.innerHTML = `
+          <div><strong>当前视野：x ∈ [-${rangeStr}, ${rangeStr}]</strong>（已标出 <strong>${drawnCount}</strong> 个红点零点 x = ±1/(kπ)，实际靠近 0 处有无穷多个！）</div>
+          <div><strong>为什么不能用重要极限 <span class="font-mono">sin(x·sin(1/x)) / (x·sin(1/x)) = 1</span>？</strong> 因为令 g(x) = x·sin(1/x) 后，虽然它整体趋近于 0，但它在 0 的任何去心邻域内都会<strong>反复踩到红点（等于 0）</strong>，违反了复合函数极限运算法则中 <strong>g(x) ≠ 0</strong> 的条件，分母会无数次变成 0！</div>
+        `;
+      }
+    }
+
+    // 监听窗口缩放与页面加载
+    window.addEventListener('resize', render);
+    window.addEventListener('load', () => {
+      updateEnvelopeUI();
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>
